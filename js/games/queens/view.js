@@ -1,12 +1,11 @@
 // 皇冠：画面与交互。
-import { C, alpha } from '../../ui/theme.js';
+import { C, TINTS, alpha } from '../../ui/theme.js';
 import { panel, rrectPath, fillRRect, circle } from '../../ui/draw.js';
 import { easeOutCubic, clamp01 } from '../../ui/anim.js';
 import { QueensPuzzle, sizeFor, EMPTY, CROSS, CROWN } from './logic.js';
 import { drawStats, clockItem, hintRow, STAT_H } from '../common.js';
 
-// 色区底色：淡印刷色，彼此要分得清，又不能抢皇冠的戏。
-const PALETTE = ['#F1DC9C', '#BFD8C4', '#BCD2E3', '#D3CBE3', '#EBC6CC', '#EDC1A9', '#D2DDA9', '#B9D9D6', '#EED2A8', '#DCC5DE'];
+const PALETTE = TINTS;
 const GOLD = C.lemon;
 const GOLD_DEEP = '#C99520';
 const DOUBLE_TAP_MS = 320;

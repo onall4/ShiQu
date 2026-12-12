@@ -1,6 +1,6 @@
 // 所有小游戏共用的外壳：顶栏（种子、成绩、玩法、重开）、难度切换、结算。
-import { C, T, alpha } from '../ui/theme.js';
-import { panel, text, tag, seal, rule, fillRRect, strokeRRect, paragraph, paragraphHeight, wrapLines } from '../ui/draw.js';
+import { C, T } from '../ui/theme.js';
+import { panel, text, tag, seal, rule, fillRRect, paragraph, paragraphHeight, wrapLines } from '../ui/draw.js';
 import { icon } from '../ui/icons.js';
 import { iconButton, button, BUTTON_H } from '../ui/widgets.js';
 import { showSheet, showConfirm } from '../ui/overlays.js';
@@ -470,5 +470,3 @@ export class GameScene {
   }
 }
 
-void alpha;
-void strokeRRect;

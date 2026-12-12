@@ -25,6 +25,9 @@ export const C = {
   boardMute: '#7D7366', // 深色棋盘上的未激活图形
 };
 
+/** 色区底色：淡印刷色，皇冠的色区、数方的矩形共用；彼此要分得清，又不抢棋子的戏。 */
+export const TINTS = ['#F1DC9C', '#BFD8C4', '#BCD2E3', '#D3CBE3', '#EBC6CC', '#EDC1A9', '#D2DDA9', '#B9D9D6', '#EED2A8', '#DCC5DE'];
+
 export const D = {
   border: 1.5,
   radius: 10,

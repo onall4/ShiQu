@@ -1,10 +1,10 @@
 // 数方：画面与交互。
-import { C, alpha } from '../../ui/theme.js';
+import { C, TINTS, alpha } from '../../ui/theme.js';
 import { panel, text, fillRRect, rrectPath, circle } from '../../ui/draw.js';
 import { ShikakuPuzzle, configFor, Rect } from './logic.js';
 import { drawStats, clockItem, hintRow, STAT_H } from '../common.js';
 
-const RECT_COLORS = ['#BFD8C4', '#F1DC9C', '#BCD2E3', '#D3CBE3', '#EBC6CC', '#EDC1A9', '#D2DDA9'];
+const RECT_COLORS = TINTS.slice(0, 7);
 const SLOP = 8;
 
 export class View {
