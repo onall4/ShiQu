@@ -4,7 +4,10 @@
     {
       "name": "web-preview",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8600", "--bind", "127.0.0.1"],
+      "runtimeArgs": [
+        "tools/web-preview/serve.py",
+        "8600"
+      ],
       "port": 8600,
       "url": "http://127.0.0.1:8600"
     }

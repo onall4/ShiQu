@@ -27,6 +27,6 @@ npm test   # 对照 tests/parity-fixture.json（由 tests/gen_parity_fixture.dar
 ## 浏览器预览
 
 ```bash
-python -m http.server 8600 --bind 127.0.0.1
+python tools/web-preview/serve.py   # 只监听 127.0.0.1，且禁止浏览器缓存，改完刷新即生效
 # 打开 http://127.0.0.1:8600/tools/web-preview/index.html
 ```
