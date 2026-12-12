@@ -1,10 +1,10 @@
 // 数方：画面与交互。
 import { C, alpha } from '../../ui/theme.js';
-import { chunky, text, fillRRect, rrectPath, circle } from '../../ui/draw.js';
+import { panel, text, fillRRect, rrectPath, circle } from '../../ui/draw.js';
 import { ShikakuPuzzle, configFor, Rect } from './logic.js';
 import { drawStats, clockItem, hintRow, STAT_H } from '../common.js';
 
-const RECT_COLORS = ['#A6F0D0', '#FFE680', '#A8DCFF', '#D5C4FF', '#FFC2D9', '#FFC7A6', '#CCF09D'];
+const RECT_COLORS = ['#BFD8C4', '#F1DC9C', '#BCD2E3', '#D3CBE3', '#EBC6CC', '#EDC1A9', '#D2DDA9'];
 const SLOP = 8;
 
 export class View {
@@ -185,7 +185,7 @@ export class View {
     const p = this.puzzle;
     drawStats(ctx, x, y, w, [
       clockItem(this.clock),
-      { icon: 'grid', label: '矩形', value: `${p.validRectCount}/${p.clueCount}`, color: p.solved ? C.mint : C.paper },
+      { label: '矩形', value: `${p.validRectCount}/${p.clueCount}`, accent: p.solved },
     ]);
     const bottomH = 43;
     const top = y + STAT_H + 16;
@@ -193,9 +193,9 @@ export class View {
     const side = Math.min(w, avail);
     const bx = x + (w - side) / 2;
     const by = top + (avail - side) / 2;
-    chunky(ctx, bx, by, side, side - 4, { color: C.paper, radius: 20 });
+    panel(ctx, bx, by, side, side, { color: C.paper, radius: 10 });
     const pad = 8;
-    const inner = side - 4 - pad * 2;
+    const inner = side - pad * 2;
     const ox = bx + pad;
     const oy = by + pad;
     const pv = this.preview;
@@ -248,7 +248,7 @@ function drawBoard(ctx, ox, oy, inner, size, clues, rects, isValid, isHinted, pr
     ctx.lineTo(ox + inner, oy + p);
   }
   ctx.stroke();
-  const rad = Math.max(5, cell * 0.16);
+  const rad = Math.max(3, cell * 0.1);
   for (const r of rects) {
     const valid = isValid(r);
     const ci = (r[0] * 7 + r[1] * 3 + r[2] * 5 + r[3]) % RECT_COLORS.length;
@@ -259,7 +259,7 @@ function drawBoard(ctx, ox, oy, inner, size, clues, rects, isValid, isHinted, pr
     fillRRect(ctx, rx, ry, rw, rh, rad, valid ? RECT_COLORS[ci] : alpha(C.coral, 0.32));
     rrectPath(ctx, rx, ry, rw, rh, rad);
     ctx.strokeStyle = valid ? C.ink : C.coral;
-    ctx.lineWidth = valid ? 2.2 : 1.8;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
     if (isHinted(r)) circle(ctx, ox + (r[3] + 0.82) * cell, oy + (r[0] + 0.18) * cell, Math.max(2.6, cell * 0.055), C.ink);
   }
@@ -271,11 +271,11 @@ function drawBoard(ctx, ox, oy, inner, size, clues, rects, isValid, isHinted, pr
     fillRRect(ctx, rx, ry, rw, rh, rad, alpha(blocked ? C.coral : C.sky, 0.36));
     rrectPath(ctx, rx, ry, rw, rh, rad);
     ctx.strokeStyle = blocked ? C.coral : C.ink;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2;
     ctx.stroke();
   }
   if (picking) {
-    ctx.strokeStyle = C.sky;
+    ctx.strokeStyle = C.seal;
     ctx.lineWidth = 1.6;
     for (let i = 0; i < size * size; i++) {
       const r = Math.floor(i / size);
@@ -289,7 +289,7 @@ function drawBoard(ctx, ox, oy, inner, size, clues, rects, isValid, isHinted, pr
     if (v <= 0) continue;
     const r = Math.floor(i / size);
     const c = i % size;
-    text(ctx, `${v}`, ox + (c + 0.5) * cell, oy + (r + 0.5) * cell + 1, { size: fs, weight: 900, align: 'center' });
+    text(ctx, `${v}`, ox + (c + 0.5) * cell, oy + (r + 0.5) * cell + 1, { size: fs, weight: 700, align: 'center' });
   }
 }
 

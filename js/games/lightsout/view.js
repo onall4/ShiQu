@@ -1,13 +1,13 @@
 // 电灯：画面与交互。
 import { C, alpha, mix } from '../../ui/theme.js';
-import { chunky, fillRRect, circle } from '../../ui/draw.js';
+import { panel, fillRRect, circle } from '../../ui/draw.js';
 import { icon } from '../../ui/icons.js';
 import { progress } from '../../ui/anim.js';
 import { formatDuration } from '../../core/score.js';
 import { LightsOutGame, configFor } from './logic.js';
 import { standardLayout, drawStats, clockItem, hintRow, grid } from '../common.js';
 
-const OFF_BORDER = '#4A4268';
+const OFF_BORDER = C.boardEdge;
 
 export class View {
   constructor(session) {
@@ -95,15 +95,15 @@ export class View {
     const now = this.app.now;
     const L = standardLayout(x, y, w, h);
     drawStats(ctx, x, L.statY, w, [
-      { icon: 'touch', label: '步数', value: `${game.moves}` },
+      { label: '步数', value: `${game.moves}` },
       clockItem(this.clock),
-      { icon: 'bulbFill', label: '已亮', value: `${game.litCount}/${game.cellCount}`, color: game.solved ? C.lemon : C.paper },
+      { label: '已亮', value: `${game.litCount}/${game.cellCount}`, accent: game.solved },
     ]);
     const { x: bx, y: by, side } = L.board;
     const n = game.size;
     const gap = n >= 6 ? 6 : 8;
-    chunky(ctx, bx, by, side, side - 4, { color: C.board, radius: 22 });
-    const g = grid(bx, by - 2, side, n, gap + 2 + 2, gap);
+    panel(ctx, bx, by, side, side, { color: C.board, radius: 12, border: null });
+    const g = grid(bx, by, side, n, gap + 2, gap);
     for (let i = 0; i < game.cellCount; i++) {
       const p = g.pos(i);
       const lit = game.isLit(i);
@@ -116,14 +116,14 @@ export class View {
         if (t >= 1) this.changedAt.delete(i);
       }
       const onness = lit ? t : 1 - t;
-      if (onness > 0.05) fillRRect(ctx, p.x - 4, p.y - 4, g.cell + 8, g.cell + 8, 16, alpha(C.lemon, 0.25 * onness));
+      if (onness > 0.05) fillRRect(ctx, p.x - 3, p.y - 3, g.cell + 6, g.cell + 6, 9, alpha(C.lemon, 0.22 * onness));
       const fill = mix(C.boardCell, C.lemon, onness);
-      const border = hinted ? C.sky : onness > 0.5 ? C.ink : OFF_BORDER;
-      const bw = hinted ? 3 : 2;
-      fillRRect(ctx, p.x, p.y, g.cell, g.cell, 12, border);
-      fillRRect(ctx, p.x + bw, p.y + bw, g.cell - bw * 2, g.cell - bw * 2, 12 - bw, fill);
+      const border = hinted ? C.seal : onness > 0.5 ? C.ink : OFF_BORDER;
+      const bw = hinted ? 2.5 : 1.5;
+      fillRRect(ctx, p.x, p.y, g.cell, g.cell, 6, border);
+      fillRRect(ctx, p.x + bw, p.y + bw, g.cell - bw * 2, g.cell - bw * 2, 6 - bw, fill);
       const iconName = hinted ? 'target' : lit ? 'bulbFill' : 'bulb';
-      const ic = lit ? C.ink : hinted ? C.sky : '#6B628C';
+      const ic = lit ? C.ink : hinted ? C.seal : C.boardMute;
       icon(ctx, iconName, p.x + g.cell / 2, p.y + g.cell / 2, g.cell * 0.42, ic);
       ui.region(`lo-${i}`, p.x - gap / 2, p.y - gap / 2, g.cell + gap, g.cell + gap, { onTap: () => this._tap(i) });
     }
@@ -144,8 +144,8 @@ export function drawCover(ctx, x, y, s) {
   const g = grid(x, y, s, 3, 9, 4);
   lit.forEach((on, i) => {
     const p = g.pos(i);
-    fillRRect(ctx, p.x, p.y, g.cell, g.cell, 6, on ? C.ink : OFF_BORDER);
-    fillRRect(ctx, p.x + 1.5, p.y + 1.5, g.cell - 3, g.cell - 3, 4.5, on ? C.lemon : C.boardCell);
-    circle(ctx, p.x + g.cell / 2, p.y + g.cell / 2, 3, on ? C.ink : '#5D547D');
+    fillRRect(ctx, p.x, p.y, g.cell, g.cell, 4, on ? C.ink : OFF_BORDER);
+    fillRRect(ctx, p.x + 1.5, p.y + 1.5, g.cell - 3, g.cell - 3, 2.5, on ? C.lemon : C.boardCell);
+    circle(ctx, p.x + g.cell / 2, p.y + g.cell / 2, 3, on ? C.ink : C.boardMute);
   });
 }

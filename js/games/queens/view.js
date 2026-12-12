@@ -1,14 +1,14 @@
 // 皇冠：画面与交互。
 import { C, alpha } from '../../ui/theme.js';
-import { chunky, rrectPath, fillRRect, circle } from '../../ui/draw.js';
+import { panel, rrectPath, fillRRect, circle } from '../../ui/draw.js';
 import { easeOutBack, easeOutCubic, clamp01 } from '../../ui/anim.js';
 import { QueensPuzzle, sizeFor, EMPTY, CROSS, CROWN } from './logic.js';
 import { drawStats, clockItem, hintRow, STAT_H } from '../common.js';
 
-const PALETTE = ['#FFE57F', '#9BE7C8', '#9AD9FF', '#CBB9FF', '#FFB8D2', '#FFAB94', '#C4EA8C', '#A6EBE8', '#FFCF96', '#E7C6FF'];
-const GOLD = '#FFD23F';
-const GOLD_DEEP = '#FFA928';
-const CORAL_DEEP = '#E8664D';
+// 色区底色：淡印刷色，彼此要分得清，又不能抢皇冠的戏。
+const PALETTE = ['#F1DC9C', '#BFD8C4', '#BCD2E3', '#D3CBE3', '#EBC6CC', '#EDC1A9', '#D2DDA9', '#B9D9D6', '#EED2A8', '#DCC5DE'];
+const GOLD = C.lemon;
+const GOLD_DEEP = '#C99520';
 const DOUBLE_TAP_MS = 320;
 const DUR = { crownIn: 420, crossIn: 220, markOut: 180, shake: 520, flash: 600, crossFade: 420, winStagger: 60, winBounce: 480 };
 const lengthFor = (to) => (to === CROWN ? DUR.crownIn : to === CROSS ? DUR.crossIn : DUR.markOut);
@@ -187,10 +187,9 @@ export class View {
     drawStats(ctx, x, y, w, [
       clockItem(this.clock),
       {
-        icon: 'premium',
         label: '皇冠',
         value: `${p.crownCount}/${p.size}`,
-        color: p.solved ? C.lemon : p.conflicts.size > 0 ? C.coral : C.paper,
+        accent: p.solved || p.conflicts.size > 0,
       },
     ]);
     const bottomH = 43;
@@ -199,13 +198,13 @@ export class View {
     const side = Math.min(w, avail);
     const bx = x + (w - side) / 2;
     const by = top + (avail - side) / 2;
-    chunky(ctx, bx, by, side, side - 4, { color: C.ink, radius: 20 });
-    const pad = 6;
-    const inner = side - 4 - pad * 2;
+    panel(ctx, bx, by, side, side, { color: C.ink, radius: 10, border: null });
+    const pad = 4;
+    const inner = side - pad * 2;
     const ox = bx + pad;
     const oy = by + pad;
     ctx.save();
-    rrectPath(ctx, ox, oy, inner, inner, 14);
+    rrectPath(ctx, ox, oy, inner, inner, 7);
     ctx.clip();
     drawBoard(ctx, ox, oy, inner, p, this.picking, this.anim, this.app.now);
     ctx.restore();
@@ -288,7 +287,7 @@ function drawBoard(ctx, ox, oy, size, p, picking, anim, now) {
       const d = cell * 0.08;
       fillRRect(ctx, rx + d, ry + d, cell - d * 2, cell - d * 2, cell * 0.16, alpha(C.coral, 0.3 * t));
       rrectPath(ctx, rx + d, ry + d, cell - d * 2, cell - d * 2, cell * 0.16);
-      ctx.strokeStyle = alpha(CORAL_DEEP, t);
+      ctx.strokeStyle = alpha(C.seal, t);
       ctx.lineWidth = Math.max(1.6, cell * 0.06);
       ctx.stroke();
     }
@@ -414,14 +413,6 @@ function drawCrown(ctx, cx, cy, cell, scale, rotation, conflict) {
   ];
   const pearlR = 0.08 * s;
   const ow = Math.max(1.3, 0.075 * s);
-  const drop = 0.08 * s;
-  // 实色投影
-  ctx.fillStyle = C.ink;
-  body(drop);
-  ctx.fill();
-  band(drop);
-  ctx.fill();
-  for (const [px, py] of pearls) circle(ctx, px, py + drop, pearlR, C.ink);
   ctx.lineJoin = 'round';
   body(0);
   ctx.fillStyle = conflict ? C.coral : GOLD;
@@ -437,7 +428,7 @@ function drawCrown(ctx, cx, cy, cell, scale, rotation, conflict) {
   ctx.lineCap = 'round';
   ctx.stroke();
   band(0);
-  ctx.fillStyle = conflict ? CORAL_DEEP : GOLD_DEEP;
+  ctx.fillStyle = conflict ? C.seal : GOLD_DEEP;
   ctx.fill();
   ctx.strokeStyle = C.ink;
   ctx.lineWidth = ow;
@@ -450,7 +441,7 @@ function drawCrown(ctx, cx, cy, cell, scale, rotation, conflict) {
   ctx.lineTo(0, 0.2 * s + g);
   ctx.lineTo(-g, 0.2 * s);
   ctx.closePath();
-  ctx.fillStyle = conflict ? C.paper : C.coral;
+  ctx.fillStyle = conflict ? C.paper : C.seal;
   ctx.fill();
   ctx.lineWidth = Math.max(1, 0.05 * s);
   ctx.stroke();
@@ -470,8 +461,9 @@ export function drawCover(ctx, x, y, s) {
   ctx.fillStyle = C.ink;
   ctx.fillRect(x, y, s, s);
   ctx.save();
-  rrectPath(ctx, x + 6, y + 6, s - 12, s - 12, 9);
+  ctx.beginPath();
+  ctx.rect(x + 3, y + 3, s - 6, s - 6);
   ctx.clip();
-  drawBoard(ctx, x + 6, y + 6, s - 12, coverPuzzle, false, null, 0);
+  drawBoard(ctx, x + 3, y + 3, s - 6, coverPuzzle, false, null, 0);
   ctx.restore();
 }

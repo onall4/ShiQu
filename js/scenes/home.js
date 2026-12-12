@@ -1,6 +1,6 @@
 // 首页：问候、总对局与时长、分类筛选、游戏卡片列表。
 import { C, D, T } from '../ui/theme.js';
-import { chunky, text, tagChip, fillRRect, strokeRRect, circle, dashedRRect, measure } from '../ui/draw.js';
+import { panel, text, tag, fillRRect, strokeRRect, circle, measure } from '../ui/draw.js';
 import { icon } from '../ui/icons.js';
 import { pressable, iconButton } from '../ui/widgets.js';
 import { GAMES, CATEGORIES, categoryOf, modeById } from '../games/registry.js';
@@ -57,16 +57,13 @@ export class HomeScene {
       y += CARD_H + 4 + 14;
     }
     y += 4;
-    dashedRRect(ctx, PAD, y, W - PAD * 2, 80, D.radius, C.inkFaint);
-    icon(ctx, 'sparkle', W / 2, y + 28, 22, C.inkSoft);
-    text(ctx, '更多小游戏正在路上…', W / 2, y + 54, { ...T.subtitle, color: C.inkSoft, align: 'center' });
 
     ui.restore();
     ctx.restore();
   }
 
   _header(ctx, ui, W, y) {
-    chunky(ctx, PAD, y, 52, 52, { color: C.lemon, radius: 16 });
+    panel(ctx, PAD, y, 52, 52, { color: C.lemon, radius: 16 });
     text(ctx, '拾', PAD + 26, y + 27, { size: 26, weight: 900, align: 'center' });
     const tx = PAD + 52 + 14;
     const maxW = W - tx - PAD - 44 - 12;
@@ -86,7 +83,7 @@ export class HomeScene {
     const minutes = Math.floor(records.reduce((s, r) => s + Records.totalDurationMs(r), 0) / 60000);
     const w = W - PAD * 2;
     const h = 70;
-    chunky(ctx, PAD, y, w, h, { color: C.ink, border: C.ink });
+    panel(ctx, PAD, y, w, h, { color: C.ink, border: C.ink });
     const half = w / 2;
     const stat = (cx, label, value) => {
       text(ctx, value, cx, y + 28, { ...T.number, color: C.lemon, align: 'center' });
@@ -123,7 +120,6 @@ export class HomeScene {
         {
           color: active ? it.color : C.paper,
           radius: 18,
-          shadow: active ? 3 : 0,
           onTap: () => {
             this.app.haptics.tap();
             this.app.sound.play('tap');
@@ -166,8 +162,8 @@ export class HomeScene {
       const tw = bx + w - 12 - tx;
       let chipX = tx;
       const cat = categoryOf(game.category);
-      chipX += tagChip(c, cat.label, chipX, cy, cat.color);
-      if (unfinished) chipX += 6 + tagChip(c, '进行中', chipX + 6, cy, C.lemon);
+      chipX += tag(c, cat.label, chipX, cy);
+      if (unfinished) chipX += 6 + tag(c, '进行中', chipX + 6, cy, 'seal');
       if (plays > 0) {
         text(c, `已玩 ${plays} 局`, tx + tw, cy + 10, { ...T.caption, align: 'right', maxWidth: tx + tw - chipX - 8 });
       }

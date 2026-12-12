@@ -1,6 +1,6 @@
 // 翻翻乐：画面与交互。
 import { C } from '../../ui/theme.js';
-import { chunky, text, fillRRect, circle, tagChip, measure } from '../../ui/draw.js';
+import { panel, text, fillRRect, circle, tag, measure } from '../../ui/draw.js';
 import { icon } from '../../ui/icons.js';
 import { easeInOut, easeOutBack, progress } from '../../ui/anim.js';
 import { formatDuration } from '../../core/score.js';
@@ -134,20 +134,20 @@ export class View {
     const { game, cols, rows } = this;
     const now = this.app.now;
     drawStats(ctx, x, y, w, [
-      { icon: 'touch', label: '步数', value: `${game.moves}` },
-      { icon: 'timer', label: '用时', value: formatDuration(this.clock.elapsedMs) },
-      { icon: 'cards', label: '配对', value: `${game.matchedPairs}/${game.pairs}`, color: game.completed ? C.pink : C.paper },
+      { label: '步数', value: `${game.moves}` },
+      { label: '用时', value: formatDuration(this.clock.elapsedMs) },
+      { label: '配对', value: `${game.matchedPairs}/${game.pairs}`, accent: game.completed },
     ]);
     // 连击标签
     const comboY = y + STAT_H;
     if (game.combo >= 2) {
       const label = `连击 ×${game.combo}`;
       const t = easeOutBack(progress(now, this.comboAt, 220));
-      const tw = measure(ctx, label, 11, 900) + 19.6;
+      const tw = measure(ctx, label, 11) + 12;
       ctx.save();
       ctx.translate(x + w / 2, comboY + 18);
       ctx.scale(t, t);
-      tagChip(ctx, label, -tw / 2, -10, C.lemon);
+      tag(ctx, label, -tw / 2, -9, 'seal');
       ctx.restore();
     }
     // 牌阵
@@ -188,7 +188,7 @@ export class View {
 }
 
 function drawBack(ctx, x, y, w, h) {
-  chunky(ctx, x, y, w, h - 3, { color: C.ink, radius: 14, shadow: 3 });
+  panel(ctx, x, y, w, h - 3, { color: C.ink, radius: 14 });
   ctx.save();
   ctx.beginPath();
   ctx.rect(x + 3, y + 3, w - 6, h - 9);
@@ -209,7 +209,7 @@ function drawBack(ctx, x, y, w, h) {
 
 function drawFront(ctx, x, y, w, h, card) {
   const [emoji, color] = FACES[card.symbol % FACES.length];
-  chunky(ctx, x, y, w, h - 3, { color: card.matched ? color : C.paper, radius: 14, shadow: card.matched ? 0 : 3 });
+  panel(ctx, x, y, w, h - 3, { color: card.matched ? color : C.paper, radius: 14 });
   const r = w * 0.33;
   const cy = y + (h - 3) / 2;
   circle(ctx, x + w / 2, cy, r, card.matched ? C.paper : color, C.ink, 2);

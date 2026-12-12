@@ -1,6 +1,6 @@
 // 设置页：昵称、音效与触感开关、各游戏纪录、清空数据。
 import { C, T, VERSION } from '../ui/theme.js';
-import { chunky, text, circle, fillRRect } from '../ui/draw.js';
+import { panel, text, circle, fillRRect } from '../ui/draw.js';
 import { icon } from '../ui/icons.js';
 import { pressable, iconButton, button, toggleSwitch } from '../ui/widgets.js';
 import { showConfirm } from '../ui/overlays.js';
@@ -43,7 +43,7 @@ export class SettingsScene {
 
     y = this._section(ctx, '偏好', y);
     const prefH = 2 * 54 + 12;
-    chunky(ctx, PAD, y, W - PAD * 2, prefH);
+    panel(ctx, PAD, y, W - PAD * 2, prefH);
     this._switchRow(ctx, ui, W, y + 6, 'volume', '音效', app.settings.sound, () => {
       app.settings.setSound(!app.settings.sound);
       if (app.settings.sound) app.sound.play('pop');
@@ -58,7 +58,7 @@ export class SettingsScene {
 
     y = this._section(ctx, '我的纪录', y);
     const statsH = GAMES.length * STAT_ROW_H + 8;
-    chunky(ctx, PAD, y, W - PAD * 2, statsH);
+    panel(ctx, PAD, y, W - PAD * 2, statsH);
     GAMES.forEach((g, i) => {
       if (i > 0) {
         ctx.fillStyle = C.creamDeep;
@@ -70,12 +70,12 @@ export class SettingsScene {
 
     y = this._section(ctx, '数据', y);
     const dataH = 150;
-    chunky(ctx, PAD, y, W - PAD * 2, dataH);
+    panel(ctx, PAD, y, W - PAD * 2, dataH);
     icon(ctx, 'cloudOff', PAD + 16 + 12, y + 28, 24, C.ink);
     text(ctx, '本地存储模式', PAD + 16 + 36, y + 28, T.subtitle);
     text(ctx, '所有纪录与存档都保存在本机。', PAD + 16, y + 56, T.body);
     button(ctx, ui, 'settings-reset', PAD + 16, y + 80, W - PAD * 2 - 32, '清空游戏纪录', () => this._confirmReset(), {
-      color: C.coral,
+      variant: 'danger',
       iconName: 'trash',
     });
     y += dataH + 4 + 24;
@@ -111,7 +111,7 @@ export class SettingsScene {
     ui.region(`switch-${label}`, x, y, w, 54, { onTap: onToggle });
     icon(ctx, iconName, x + 12, y + 27, 24, C.ink);
     text(ctx, label, x + 36, y + 27, T.subtitle);
-    toggleSwitch(ctx, x + w - 52, y + 12, value);
+    toggleSwitch(ctx, x + w - 46, y + 14, value);
   }
 
   _gameStats(ctx, ui, W, y, game) {
@@ -181,7 +181,7 @@ export class SettingsScene {
         title: '确定清空？',
         message: '所有游戏的对局数、最佳纪录与当前存档将被删除，且无法恢复。',
         confirmLabel: '清空',
-        confirmColor: C.coral,
+        danger: true,
       },
       (ok) => {
         if (!ok) return;
