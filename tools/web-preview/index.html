@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拾趣 · 浏览器预览</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2b2541; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #phone { position: relative; width: 390px; height: 844px; border-radius: 28px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+  canvas { display: block; width: 390px; height: 844px; touch-action: none; }
+  #capsule { position: absolute; top: 51px; right: 7px; width: 87px; height: 32px; border-radius: 16px;
+    background: rgba(255,255,255,.7); border: 1px solid rgba(0,0,0,.12); pointer-events: none; }
+</style>
+</head>
+<body>
+<!-- 仅用于开发时在浏览器里预览：模拟微信小游戏的 wx 接口。不会打进小游戏包。 -->
+<div id="phone"><canvas id="c"></canvas><div id="capsule"></div></div>
+<script>
+(function () {
+  const W = 390, H = 844;
+  const canvas = document.getElementById('c');
+  const listeners = { start: [], move: [], end: [], cancel: [], show: [], hide: [], kbInput: [], kbConfirm: [], kbComplete: [] };
+  const toTouch = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return { identifier: e.pointerId, clientX: (e.clientX - r.left) * (W / r.width), clientY: (e.clientY - r.top) * (H / r.height) };
+  };
+  let down = false;
+  canvas.addEventListener('pointerdown', (e) => { down = true; canvas.setPointerCapture(e.pointerId); listeners.start.forEach((f) => f({ changedTouches: [toTouch(e)] })); });
+  canvas.addEventListener('pointermove', (e) => { if (down) listeners.move.forEach((f) => f({ changedTouches: [toTouch(e)] })); });
+  canvas.addEventListener('pointerup', (e) => { down = false; listeners.end.forEach((f) => f({ changedTouches: [toTouch(e)] })); });
+  canvas.addEventListener('pointercancel', () => { down = false; listeners.cancel.forEach((f) => f({ changedTouches: [] })); });
+  document.addEventListener('visibilitychange', () => (document.hidden ? listeners.hide : listeners.show).forEach((f) => f({})));
+  const P = 'wx:';
+  window.wx = {
+    getWindowInfo: () => ({ windowWidth: W, windowHeight: H, pixelRatio: window.devicePixelRatio || 2, statusBarHeight: 47, safeArea: { top: 47, bottom: H - 34 } }),
+    getMenuButtonBoundingClientRect: () => ({ top: 51, bottom: 83, left: W - 94, right: W - 7, width: 87, height: 32 }),
+    createCanvas: () => canvas,
+    getStorageSync: (k) => { const v = localStorage.getItem(P + k); return v == null ? '' : JSON.parse(v); },
+    setStorageSync: (k, v) => localStorage.setItem(P + k, JSON.stringify(v)),
+    removeStorageSync: (k) => localStorage.removeItem(P + k),
+    getStorageInfoSync: () => ({ keys: Object.keys(localStorage).filter((k) => k.startsWith(P)).map((k) => k.slice(P.length)) }),
+    vibrateShort: () => {},
+    setClipboardData: ({ data }) => { try { navigator.clipboard.writeText(data); } catch (e) {} console.log('[clipboard]', data); },
+    showToast: ({ title }) => console.log('[toast]', title),
+    showKeyboard: ({ defaultValue }) => {
+      setTimeout(() => {
+        const v = window.__nextKeyboardValue !== undefined ? window.__nextKeyboardValue : prompt('输入', defaultValue || '');
+        window.__nextKeyboardValue = undefined;
+        if (v != null) { listeners.kbInput.forEach((f) => f({ value: v })); listeners.kbConfirm.forEach((f) => f({ value: v })); }
+        listeners.kbComplete.forEach((f) => f({}));
+      }, 0);
+    },
+    hideKeyboard: () => {},
+    onKeyboardInput: (f) => listeners.kbInput.push(f),
+    onKeyboardConfirm: (f) => listeners.kbConfirm.push(f),
+    onKeyboardComplete: (f) => listeners.kbComplete.push(f),
+    onTouchStart: (f) => listeners.start.push(f),
+    onTouchMove: (f) => listeners.move.push(f),
+    onTouchEnd: (f) => listeners.end.push(f),
+    onTouchCancel: (f) => listeners.cancel.push(f),
+    onShow: (f) => listeners.show.push(f),
+    onHide: (f) => listeners.hide.push(f),
+    showShareMenu: () => {},
+    onShareAppMessage: () => {},
+    onShareTimeline: () => {},
+    setInnerAudioOption: () => {},
+    createWebAudioContext: () => new (window.AudioContext || window.webkitAudioContext)(),
+    getFileSystemManager: () => ({
+      readFile: ({ filePath, success, fail }) => fetch('../../' + filePath).then((r) => r.arrayBuffer()).then((data) => success && success({ data })).catch((e) => fail && fail(e)),
+    }),
+  };
+})();
+</script>
+<script>
+  // 窗口放不下整台手机时等比缩小
+  function fit() { const k = Math.min(1, (innerHeight - 16) / 844, (innerWidth - 16) / 390); document.getElementById('phone').style.transform = 'scale(' + k + ')'; }
+  addEventListener('resize', fit); fit();
+</script>
+<script type="module" src="../../js/main.js"></script>
+</body>
+</html>

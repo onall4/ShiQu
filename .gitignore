@@ -1,0 +1,5 @@
+# 微信开发者工具的个人配置
+project.private.config.json
+
+node_modules/
+.claude/settings.local.json
