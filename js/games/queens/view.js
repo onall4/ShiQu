@@ -168,9 +168,9 @@ export class View {
 
   get _status() {
     const p = this.puzzle;
-    if (p.solved) return '全部就位！';
+    if (p.solved) return '全部就位';
     if (this.picking) return '点一格，揭晓并锁定它是皇冠还是 ×';
-    if (p.conflicts.size > 0) return '红框皇冠存在同行、同列、同区或相邻冲突';
+    if (p.conflicts.size > 0) return '红框里的皇冠同行、同列、同区或挨着了';
     return '单击或滑动切换 ×，双击放置皇冠';
   }
 

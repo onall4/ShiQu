@@ -171,11 +171,11 @@ export class View {
 
   get _status() {
     const p = this.puzzle;
-    if (p.solved) return '分割完成！';
+    if (p.solved) return '切分完成';
     if (this.picking) return '点任意一格，画出并锁定覆盖它的正确矩形';
     const pv = this.preview;
     if (pv && Rect.area(pv) > 1) {
-      if (p.hasOverlap(pv)) return '与已有矩形重叠，请先点击已有矩形清除';
+      if (p.hasOverlap(pv)) return '和已有矩形重叠了，先点它清除';
       return `正在框选：${Rect.width(pv)}×${Rect.height(pv)} = ${Rect.area(pv)} 格`;
     }
     return '空白处拖动框出矩形，点击已有矩形可清除';

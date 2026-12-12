@@ -63,7 +63,10 @@ export function measure(ctx, str, size, weight = 400, serif = false) {
   return ctx.measureText(str).width;
 }
 
-/** 按宽度把文字拆成多行（中文逐字、英文数字尽量不断词）。 */
+// 不能出现在行首的标点（避头点）：宁可让它略微超出行宽，也挂在上一行末尾。
+const NO_LINE_START = /^[，。、；：！？）」』》,.;:!?)]$/;
+
+/** 按宽度把文字拆成多行（中文逐字、英文数字尽量不断词、标点不出现在行首）。 */
 export function wrapLines(ctx, str, maxWidth, size, weight = 400) {
   ctx.font = font(size, weight);
   const lines = [];
@@ -71,7 +74,7 @@ export function wrapLines(ctx, str, maxWidth, size, weight = 400) {
   const tokens = str.match(/[A-Za-z0-9#.:/×÷+−\-()%]+|\s|./g) || [];
   for (const tok of tokens) {
     const next = line + tok;
-    if (ctx.measureText(next).width > maxWidth && line) {
+    if (ctx.measureText(next).width > maxWidth && line && !NO_LINE_START.test(tok)) {
       lines.push(line.trimEnd());
       line = tok.trim() ? tok : '';
     } else {

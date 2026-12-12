@@ -85,9 +85,9 @@ export class View {
   }
 
   get _status() {
-    if (this.game.solved) return '全部点亮！';
-    if (this.game.activeHint != null) return '点击蓝框标出的格子，向最少步数靠近一步';
-    return '点击格子会翻转它与上下左右四格的电灯';
+    if (this.game.solved) return '全部点亮';
+    if (this.game.activeHint != null) return '点红框里的格子，离最短解法近一步';
+    return '点一格，它和上下左右一起翻';
   }
 
   render(ctx, ui, x, y, w, h) {

@@ -134,9 +134,9 @@ export class View {
   }
 
   get _status() {
-    if (this.puzzle.solved) return '全部点亮！';
+    if (this.puzzle.solved) return '全部通电';
     if (this.picking) return '点一块格子，它会被转到正确方向并锁定';
-    return '点击格子旋转导线';
+    return '点格子旋转导线';
   }
 
   render(ctx, ui, x, y, w, h) {

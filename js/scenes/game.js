@@ -1,6 +1,6 @@
 // 所有小游戏共用的外壳：顶栏（种子、成绩、玩法、重开）、难度切换、结算。
 import { C, T, alpha } from '../ui/theme.js';
-import { panel, text, tag, fillRRect, strokeRRect, paragraph, paragraphHeight, measure, wrapLines } from '../ui/draw.js';
+import { panel, text, tag, seal, rule, fillRRect, strokeRRect, paragraph, paragraphHeight, wrapLines } from '../ui/draw.js';
 import { icon } from '../ui/icons.js';
 import { iconButton, button, BUTTON_H } from '../ui/widgets.js';
 import { showSheet, showConfirm } from '../ui/overlays.js';
@@ -13,7 +13,7 @@ import { formatScore, scoreLabel } from '../core/score.js';
 import { copyText, showKeyboard } from '../core/platform.js';
 
 const SIDE = 16;
-const SEED_RULE = '点左上角的 # 种子可以复制；输入朋友的种子并选同一难度，就能玩到同一局（指定种子的对局不计入纪录）。';
+const SEED_NOTE = '把种子发给朋友，选同一难度，就是同一局。指定种子的对局不计入纪录。';
 
 export class GameScene {
   constructor(app, game) {
@@ -290,7 +290,7 @@ export class GameScene {
     const { app, game } = this;
     app.haptics.tap();
     app.sound.play('tap');
-    const rules = [...game.rules, SEED_RULE];
+    const rules = game.rules;
     const ruleHeights = (ctx, w) => rules.map((r) => Math.max(22, paragraphHeight(ctx, r, w - 32, { size: 14 })));
     showSheet(app, {
       measure(ctx, w) {
@@ -352,8 +352,8 @@ export class GameScene {
       );
     };
     showSheet(app, {
-      measure() {
-        return 22 + (current ? 14 + 52 : 0) + 16 + 48 + (state.error ? 22 : 0) + 14 + BUTTON_H + 4 + 10 + 16;
+      measure(ctx, w) {
+        return 22 + (current ? 14 + 52 : 0) + 16 + 48 + (state.error ? 22 : 0) + 14 + BUTTON_H + 14 + paragraphHeight(ctx, SEED_NOTE, w, { size: 12 });
       },
       draw(ctx, ui, x, y, w, ov) {
         const cw = tag(ctx, '种子', x, y + 2);
@@ -394,8 +394,8 @@ export class GameScene {
         }
         yy += 14;
         button(ctx, ui, 'seed-start', x, yy, w, '用这个种子开始', () => start(ov));
-        yy += BUTTON_H + 4 + 10;
-        text(ctx, '指定种子的对局不计入纪录', x + w / 2, yy + 8, { ...T.caption, align: 'center' });
+        yy += BUTTON_H + 14;
+        paragraph(ctx, SEED_NOTE, x, yy, w, { size: 12, align: 'center' });
       },
     });
   }
@@ -409,76 +409,63 @@ export class GameScene {
     const seed = this.handle.seed;
     const customSeed = this.handle.customSeed;
     const best = Records.mode(outcome.record, mode.id).best;
-    const rows = [[scoreLabel(game.scoreKind), formatScore(game.scoreKind, finish.score)]];
-    for (const d of finish.details || []) rows.push([d[0], d[1]]);
-    rows.push(['最佳纪录', best == null ? '暂无' : formatScore(game.scoreKind, best)]);
-    const note = customSeed ? '指定种子，不计入纪录' : finish.assisted ? '本局使用了提示，不计入最佳纪录' : null;
+    const counted = !customSeed && !finish.assisted;
+    // 像老师批作业：好；破纪录：优；不计入纪录的（用了提示或指定种子）：阅
+    const stamp = !counted ? '阅' : outcome.isNewBest ? '优' : '好';
+    const rows = (finish.details || []).map((d) => [d[0], d[1]]);
+    rows.push(['最佳纪录', best == null ? '—' : formatScore(game.scoreKind, best)]);
+    const note = customSeed ? '指定种子的对局不计入纪录' : finish.assisted ? '用了提示，不计入最佳纪录' : null;
     const state = { copied: false };
-    const subtitle = finish.message || `${game.title} · ${mode.label}`;
+    const ROW = 40;
 
     showSheet(app, {
       pop: true,
-      measure(ctx, w) {
-        return (
-          5 + 14 + 76 + 14 + 34 + 6 + paragraphHeight(ctx, subtitle, w, { size: 14 }) +
-          (outcome.isNewBest ? 32 : 0) + (note ? 24 : 0) + 18 + (rows.length + (seed ? 1 : 0)) * 34 + 12 + 14 + 20
-        );
+      measure() {
+        return 4 + 84 + 16 + 44 + 22 + 20 + (rows.length + (seed ? 1 : 0)) * ROW + (note ? 30 : 0) + 20 + BUTTON_H;
       },
-      draw(ctx, ui, x, y, w) {
-        fillRRect(ctx, x + w / 2 - 20, y - 10, 40, 5, 3, C.inkFaint);
-        let yy = y + 9;
-        panel(ctx, x + w / 2 - 36, yy, 72, 72, { color: C.paper, radius: 10 });
-        icon(ctx, 'trophy', x + w / 2, yy + 36, 40, C.ink);
-        yy += 76 + 14;
-        text(ctx, '挑战成功！', x + w / 2, yy + 17, { ...T.display, align: 'center' });
-        yy += 34 + 6;
-        yy += paragraph(ctx, subtitle, x, yy, w, { size: 14, align: 'center' });
-        if (outcome.isNewBest) {
-          yy += 12;
-          const tw = measure(ctx, '★ 新纪录', 11) + 12;
-          tag(ctx, '★ 新纪录', x + w / 2 - tw / 2, yy, 'seal');
-          yy += 20;
-        }
-        if (note) {
-          yy += 10;
-          text(ctx, note, x + w / 2, yy + 7, { ...T.caption, align: 'center' });
-          yy += 14;
-        }
-        yy += 18;
-        const boxH = (rows.length + (seed ? 1 : 0)) * 34 + 12;
-        panel(ctx, x, yy, w, boxH, { radius: 10 });
-        let ry = yy + 6;
+      draw(ctx, ui, x, y, w, ov) {
+        fillRRect(ctx, x + w / 2 - 18, y - 10, 36, 4, 2, C.inkFaint);
+        let yy = y + 4;
+        seal(ctx, x + w / 2, yy + 42, 76, stamp, { rotate: -0.1 });
+        yy += 84 + 16;
+        text(ctx, formatScore(game.scoreKind, finish.score), x + w / 2, yy + 22, { size: 40, weight: 700, align: 'center', serif: true });
+        yy += 44;
+        const caption = `${game.title} · ${mode.label} · ${scoreLabel(game.scoreKind)}`;
+        const cw = text(ctx, caption, x + w / 2, yy + 11, { ...T.caption, align: 'center' });
+        if (outcome.isNewBest) tag(ctx, '新纪录', x + w / 2 + cw / 2 + 8, yy + 2, 'seal');
+        yy += 22 + 20;
+
+        rule(ctx, x, yy, w, C.ink);
         for (const [label, value] of rows) {
-          text(ctx, label, x + 16, ry + 17, T.body);
-          text(ctx, value, x + w - 16, ry + 17, { size: 17, weight: 700, align: 'right' });
-          ry += 34;
+          text(ctx, label, x, yy + ROW / 2, T.body);
+          text(ctx, value, x + w, yy + ROW / 2, { size: 16, weight: 700, align: 'right' });
+          yy += ROW;
+          rule(ctx, x, yy, w);
         }
         if (seed) {
-          ui.region('result-seed', x, ry, w, 34, {
+          ui.region('result-seed', x, yy, w, ROW, {
             onTap: () => {
               copyText(seed.code);
               app.haptics.tap();
-              app.sound.play('pop');
               state.copied = true;
             },
           });
-          text(ctx, state.copied ? '种子 · 已复制' : '种子', x + 16, ry + 17, T.body);
-          const vw = text(ctx, `#${seed.code}`, x + w - 16, ry + 17, { size: 17, weight: 700, align: 'right' });
-          icon(ctx, state.copied ? 'check' : 'copy', x + w - 16 - vw - 12, ry + 17, 15, state.copied ? C.ink : C.inkSoft);
+          text(ctx, state.copied ? '种子已复制' : '种子', x, yy + ROW / 2, T.body);
+          const vw = text(ctx, `#${seed.code}`, x + w, yy + ROW / 2, { size: 16, weight: 700, align: 'right' });
+          icon(ctx, state.copied ? 'check' : 'copy', x + w - vw - 12, yy + ROW / 2, 15, C.inkSoft);
+          yy += ROW;
+          rule(ctx, x, yy, w);
         }
-        yy += boxH + 14;
-        const hints = [
-          ['swipeDown', '下滑收起'],
-          ['trophyOutline', '奖杯：再看成绩'],
-          ['refresh', '刷新：新的一局'],
-        ];
-        const widths = hints.map(([, t]) => measure(ctx, t, 12) + 17);
-        const total = widths.reduce((s, v) => s + v, 0) + 14 * (hints.length - 1);
-        let hx = x + (w - total) / 2;
-        hints.forEach(([ic, t], i) => {
-          icon(ctx, ic, hx + 7, yy + 10, 14, C.inkSoft);
-          text(ctx, t, hx + 17, yy + 10, T.caption);
-          hx += widths[i] + 14;
+        if (note) {
+          text(ctx, note, x + w / 2, yy + 18, { ...T.caption, align: 'center' });
+          yy += 30;
+        }
+        yy += 20;
+        const bw = (w - 12) / 2;
+        button(ctx, ui, 'result-close', x, yy, bw, '看看棋盘', () => ov.close(), { variant: 'secondary' });
+        button(ctx, ui, 'result-again', x + bw + 12, yy, bw, '再来一局', () => {
+          ov.close();
+          this._restart();
         });
       },
     });

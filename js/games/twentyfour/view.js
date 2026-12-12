@@ -214,7 +214,7 @@ export class View {
     ctx.scale(scale, scale);
     ctx.translate(-(gx + side / 2), -(gy + side / 2));
     if (!solved && game.completed) {
-      seal(ctx, gx + side / 2, gy + side / 2, 96, '算毕', { rotate: -0.08 });
+      seal(ctx, gx + side / 2, gy + side / 2, 96, '好', { rotate: -0.1 });
     } else {
       const slots = solved ? [0, 1, 2, 3].map((k) => (k === solved.slot ? new Fraction(GOAL) : null)) : game.slots;
       const gap = 14;
