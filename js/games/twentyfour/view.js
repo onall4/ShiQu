@@ -3,7 +3,7 @@ import { C, T } from '../../ui/theme.js';
 import { panel, text, fillRRect, circle, seal } from '../../ui/draw.js';
 import { pressable, smallButton } from '../../ui/widgets.js';
 import { showConfirm } from '../../ui/overlays.js';
-import { easeOutBack, progress } from '../../ui/anim.js';
+import { easeOutCubic, progress } from '../../ui/anim.js';
 import { TwentyFourGame, levelFor, bestSolution, OPS, Fraction, GOAL } from './logic.js';
 import { drawStats, clockItem, STAT_H } from '../common.js';
 
@@ -205,7 +205,7 @@ export class View {
     if (solved) {
       scale = 1 + 0.06 * Math.sin(progress(now, solved.at, 300) * Math.PI);
     } else {
-      scale = 0.85 + 0.15 * easeOutBack(progress(now, this.entryAt, 320));
+      scale = 0.94 + 0.06 * easeOutCubic(progress(now, this.entryAt, 240));
       const st = progress(now, this.shakeAt, 420);
       if (this.shakeAt && st < 1) dx = Math.sin(st * Math.PI * 6) * 10 * (1 - st);
     }

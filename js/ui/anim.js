@@ -13,12 +13,6 @@ export const easeOutBack = (t) => {
   const c3 = c1 + 1;
   return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 };
-export const elasticOut = (t) => {
-  const x = clamp01(t);
-  if (x === 0 || x === 1) return x;
-  return Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1;
-};
-
 /** 从 start 时刻起、持续 duration 的进度（0~1）。 */
 export function progress(now, start, duration) {
   if (start == null) return 1;

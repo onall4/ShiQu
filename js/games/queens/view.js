@@ -1,7 +1,7 @@
 // 皇冠：画面与交互。
 import { C, alpha } from '../../ui/theme.js';
 import { panel, rrectPath, fillRRect, circle } from '../../ui/draw.js';
-import { easeOutBack, easeOutCubic, clamp01 } from '../../ui/anim.js';
+import { easeOutCubic, clamp01 } from '../../ui/anim.js';
 import { QueensPuzzle, sizeFor, EMPTY, CROSS, CROWN } from './logic.js';
 import { drawStats, clockItem, hintRow, STAT_H } from '../common.js';
 
@@ -91,7 +91,6 @@ export class View {
       return;
     }
     app.haptics.tap();
-    app.sound.play('tap');
     this.picking = !this.picking;
   }
 
@@ -338,7 +337,7 @@ function drawBoard(ctx, ox, oy, size, p, picking, anim, now) {
       else if (change.from === CROWN) drawCrown(ctx, cx, cy, cell, k, 0, false);
     }
     if (to === CROSS) {
-      drawCross(ctx, cx, cy, cell, 0.45 + 0.55 * easeOutBack(t), t * crossAlpha, p.isHinted(i));
+      drawCross(ctx, cx, cy, cell, 0.6 + 0.4 * easeOutCubic(t), t * crossAlpha, p.isHinted(i));
     } else if (to === CROWN) {
       const s = prog(anim && anim.shakes.get(i), DUR.shake);
       const rotation = s < 1 ? Math.sin(s * Math.PI * 6) * 0.28 * (1 - s) : 0;
@@ -351,7 +350,7 @@ function drawBoard(ctx, ox, oy, size, p, picking, anim, now) {
         }
       }
       const drop = (1 - easeOutCubic(t)) * -cell * 0.14;
-      drawCrown(ctx, cx, cy + drop + lift, cell, easeOutBack(t), rotation, p.hasConflict(i));
+      drawCrown(ctx, cx, cy + drop + lift, cell, 0.7 + 0.3 * easeOutCubic(t), rotation, p.hasConflict(i));
     }
     if (p.isHinted(i)) {
       const dx = ox + ((i % n) + 0.84) * cell;

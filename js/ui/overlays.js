@@ -2,13 +2,12 @@
 import { C, alpha } from './theme.js';
 import { panel, text, paragraph, paragraphHeight } from './draw.js';
 import { button, BUTTON_H } from './widgets.js';
-import { elasticOut, clamp01 } from './anim.js';
 
 /**
  * 底部面板。spec:
  *   measure(ctx, innerW) → 内容高度
  *   draw(ctx, ui, x, y, innerW, ov) 绘制内容
- *   dismissible（点遮罩/下滑收起，默认 true）、pop（弹出时轻微回弹）
+ *   dismissible（点遮罩/下滑收起，默认 true）
  */
 export function showSheet(app, spec) {
   const ov = {
@@ -35,20 +34,7 @@ export function showSheet(app, spec) {
       const panelH = Math.min(maxH, contentH + pad * 2 - 4);
       const baseY = H - app.insets.bottom - margin - panelH;
       const y = baseY + (1 - t) * (panelH + 60) + ov.dragY;
-      let scale = 1;
-      if (spec.pop && !ov._closing) {
-        const p = clamp01((Date.now() - ov._start) / 380);
-        scale = 0.85 + 0.15 * elasticOut(p);
-        if (p < 1) app.animate(40);
-      }
       ctx.save();
-      if (scale !== 1) {
-        const cx = margin + panelW / 2;
-        const cy = y + panelH / 2;
-        ctx.translate(cx, cy);
-        ctx.scale(scale, scale);
-        ctx.translate(-cx, -cy);
-      }
       panel(ctx, margin, y, panelW, panelH, { color: C.cream, radius: 14 });
       // 面板本身：拦截点击；可下滑收起
       ui.region('sheet-panel', margin, y, panelW, panelH, {

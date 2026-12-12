@@ -2,7 +2,7 @@
 import { C, alpha, mix } from '../../ui/theme.js';
 import { panel, fillRRect, strokeRRect, circle } from '../../ui/draw.js';
 import { icon } from '../../ui/icons.js';
-import { easeOutBack, progress } from '../../ui/anim.js';
+import { easeOutCubic, progress } from '../../ui/anim.js';
 import { CircuitPuzzle, Dir } from './logic.js';
 import { standardLayout, drawStats, clockItem, hintRow, grid } from '../common.js';
 
@@ -101,7 +101,6 @@ export class View {
       return;
     }
     app.haptics.tap();
-    app.sound.play('tap');
     this.picking = !this.picking;
   }
 
@@ -173,7 +172,7 @@ export class View {
       const a = this.anim.get(i);
       if (a) {
         const t = progress(now, a.start, 160);
-        shown = a.from + (turns - a.from) * easeOutBack(t);
+        shown = a.from + (turns - a.from) * easeOutCubic(t);
         if (t >= 1) this.anim.delete(i);
       }
       ctx.save();

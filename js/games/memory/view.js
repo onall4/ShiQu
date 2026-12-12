@@ -1,7 +1,7 @@
 // 翻翻乐：画面与交互。
 import { C } from '../../ui/theme.js';
 import { panel, text, fillRRect, tag, measure } from '../../ui/draw.js';
-import { easeInOut, easeOutBack, progress } from '../../ui/anim.js';
+import { easeInOut, easeOutCubic, progress } from '../../ui/anim.js';
 import { formatDuration } from '../../core/score.js';
 import { MemoryGame, gridFor } from './logic.js';
 import { drawStats, STAT_H } from '../common.js';
@@ -144,11 +144,11 @@ export class View {
     const comboY = y + STAT_H;
     if (game.combo >= 2) {
       const label = `连击 ×${game.combo}`;
-      const t = easeOutBack(progress(now, this.comboAt, 220));
+      const t = easeOutCubic(progress(now, this.comboAt, 220));
       const tw = measure(ctx, label, 11) + 12;
       ctx.save();
-      ctx.translate(x + w / 2, comboY + 18);
-      ctx.scale(t, t);
+      ctx.globalAlpha = t;
+      ctx.translate(x + w / 2, comboY + 18 + (1 - t) * 6);
       tag(ctx, label, -tw / 2, -9, 'seal');
       ctx.restore();
     }

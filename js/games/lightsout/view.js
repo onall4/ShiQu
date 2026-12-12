@@ -71,7 +71,6 @@ export class View {
     if (game.solved) return;
     if (game.activeHint != null) {
       app.haptics.tap();
-      app.sound.play('tap');
       return;
     }
     if (game.applyHint() == null) {

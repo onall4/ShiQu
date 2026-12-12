@@ -4,7 +4,7 @@ import { panel, text, tag, seal, rule, fillRRect, strokeRRect, paragraph, paragr
 import { icon } from '../ui/icons.js';
 import { iconButton, button, BUTTON_H } from '../ui/widgets.js';
 import { showSheet, showConfirm } from '../ui/overlays.js';
-import { elasticOut, clamp01 } from '../ui/anim.js';
+import { easeOutBack, clamp01 } from '../ui/anim.js';
 import { modeById } from '../games/registry.js';
 import { GameSeed, SeededRandom, MathRandom } from '../core/seed.js';
 import { GameClock } from '../core/clock.js';
@@ -13,6 +13,8 @@ import { formatScore, scoreLabel } from '../core/score.js';
 import { copyText, showKeyboard } from '../core/platform.js';
 
 const SIDE = 16;
+const STAMP_DELAY_MS = 140;
+const STAMP_MS = 280;
 const SEED_NOTE = '把种子发给朋友，选同一难度，就是同一局。指定种子的对局不计入纪录。';
 
 export class GameScene {
@@ -147,7 +149,6 @@ export class GameScene {
     if (mode.id === this.mode.id) return;
     const { app } = this;
     app.haptics.tap();
-    app.sound.play('tap');
     app.settings.setLastMode(this.game.id, mode.id);
     if (this.view) this.view.dispose();
     this.view = null;
@@ -180,13 +181,10 @@ export class GameScene {
     iconButton(ctx, ui, 'game-rules', rx, y, 'question', () => this._showRules());
     if (this.result) {
       rx -= 44;
-      const p = clamp01((app.now - this._trophyAt) / 500);
-      const s = this._trophyAt ? elasticOut(p) : 1;
+      const p = this._trophyAt ? clamp01((app.now - this._trophyAt) / 300) : 1;
       if (p < 1) app.animate(30);
       ctx.save();
-      ctx.translate(rx + 22, y + 22);
-      ctx.scale(s, s);
-      ctx.translate(-(rx + 22), -(y + 22));
+      ctx.globalAlpha = p;
       iconButton(ctx, ui, 'game-trophy', rx, y, 'trophy', () => this._showResult(), { tone: 'seal' });
       ctx.restore();
     }
@@ -274,7 +272,6 @@ export class GameScene {
   _onTapRestart() {
     const { app } = this;
     app.haptics.tap();
-    app.sound.play('tap');
     if (this.result) {
       this._restart();
       return;
@@ -289,7 +286,6 @@ export class GameScene {
   _showRules() {
     const { app, game } = this;
     app.haptics.tap();
-    app.sound.play('tap');
     const rules = game.rules;
     const ruleHeights = (ctx, w) => rules.map((r) => Math.max(22, paragraphHeight(ctx, r, w - 32, { size: 14 })));
     showSheet(app, {
@@ -315,7 +311,6 @@ export class GameScene {
   _showSeedSheet() {
     const { app, game } = this;
     app.haptics.tap();
-    app.sound.play('tap');
     const current = this.handle.seed;
     const state = { input: '', error: null, copied: false };
     const start = (ov) => {
@@ -417,16 +412,19 @@ export class GameScene {
     const note = customSeed ? '指定种子的对局不计入纪录' : finish.assisted ? '用了提示，不计入最佳纪录' : null;
     const state = { copied: false };
     const ROW = 40;
+    const again = () => this._restart();
 
     showSheet(app, {
-      pop: true,
       measure() {
         return 4 + 84 + 16 + 44 + 22 + 20 + (rows.length + (seed ? 1 : 0)) * ROW + (note ? 30 : 0) + 20 + BUTTON_H;
       },
       draw(ctx, ui, x, y, w, ov) {
         fillRRect(ctx, x + w / 2 - 18, y - 10, 36, 4, 2, C.inkFaint);
         let yy = y + 4;
-        seal(ctx, x + w / 2, yy + 42, 76, stamp, { rotate: -0.1 });
+        // 全游戏唯一的回弹：印章落在纸上
+        const t = clamp01((Date.now() - ov._start - STAMP_DELAY_MS) / STAMP_MS);
+        if (t < 1) app.animate(40);
+        seal(ctx, x + w / 2, yy + 42, 76 * (1.5 - 0.5 * easeOutBack(t)), stamp, { rotate: -0.1, alpha: clamp01(t * 3) });
         yy += 84 + 16;
         text(ctx, formatScore(game.scoreKind, finish.score), x + w / 2, yy + 22, { size: 40, weight: 700, align: 'center', serif: true });
         yy += 44;
@@ -465,7 +463,7 @@ export class GameScene {
         button(ctx, ui, 'result-close', x, yy, bw, '看看棋盘', () => ov.close(), { variant: 'secondary' });
         button(ctx, ui, 'result-again', x + bw + 12, yy, bw, '再来一局', () => {
           ov.close();
-          this._restart();
+          again();
         });
       },
     });
