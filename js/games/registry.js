@@ -9,6 +9,19 @@ import * as queens from './queens/view.js';
 import * as shikaku from './shikaku/view.js';
 import * as lightsout from './lightsout/view.js';
 
+// 分类：首页按此筛选。颜色不再区分分类，只保留 id 与名称。
+export const CATEGORIES = [
+  { id: 'puzzle', label: '益智' },
+  { id: 'decode', label: '解密' },
+  { id: 'casual', label: '休闲' },
+  { id: 'focus', label: '专注' },
+  { id: 'math', label: '计算' },
+];
+
+export function categoryOf(id) {
+  return CATEGORIES.find((c) => c.id === id);
+}
+
 const m = (id, label, description) => ({ id, label, description });
 
 export const GAMES = [
@@ -16,6 +29,7 @@ export const GAMES = [
     id: 'circuit',
     title: '回路',
     tagline: '转导线，接通整块电路',
+    category: 'puzzle',
     scoreKind: 'timeMs',
     modes: [
       m('size4', '4×4', '入门'),
@@ -38,6 +52,7 @@ export const GAMES = [
     id: 'codebreaker',
     title: '密码锁',
     tagline: '猜一次，得一条线索',
+    category: 'decode',
     scoreKind: 'attempts',
     modes: [
       m('easy', '入门', '3 位 · 数字 1–6 · 不重复'),
@@ -61,6 +76,7 @@ export const GAMES = [
     id: 'memory',
     title: '翻翻乐',
     tagline: '记住每张牌的位置',
+    category: 'casual',
     scoreKind: 'moves',
     modes: [
       m('easy', '12 张', '轻松 · 6 对卡牌'),
@@ -81,6 +97,7 @@ export const GAMES = [
     id: 'schulte',
     title: '舒尔特方格',
     tagline: '从 1 点到最后一个',
+    category: 'focus',
     scoreKind: 'preciseTimeMs',
     modes: [
       m('s3', '3×3', '入门'),
@@ -102,6 +119,7 @@ export const GAMES = [
     id: 'onestroke',
     title: '一笔画',
     tagline: '不抬手，走完所有格子',
+    category: 'puzzle',
     scoreKind: 'timeMs',
     modes: [
       m('o4', '4×4', '入门'),
@@ -122,6 +140,7 @@ export const GAMES = [
     id: 'twentyfour',
     title: '24点',
     tagline: '四个数，算出 24',
+    category: 'math',
     scoreKind: 'timeMs',
     modes: [
       m('t1', '入门', '数字 1–9 · 3 题'),
@@ -142,6 +161,7 @@ export const GAMES = [
     id: 'queens',
     title: '皇冠',
     tagline: '每行每列每色区，各放一顶',
+    category: 'decode',
     scoreKind: 'timeMs',
     modes: [m('q5', '5×5', '入门'), m('q6', '6×6', '简单'), m('q7', '7×7', '进阶'), m('q8', '8×8', '困难'), m('q9', '9×9', '大师')],
     rules: [
@@ -156,6 +176,7 @@ export const GAMES = [
     id: 'shikaku',
     title: '数方',
     tagline: '数字几，矩形就占几格',
+    category: 'math',
     scoreKind: 'timeMs',
     modes: [
       m('sk5', '5×5', '入门'),
@@ -176,6 +197,7 @@ export const GAMES = [
     id: 'lightsout',
     title: '电灯',
     tagline: '按一下，十字一起翻',
+    category: 'casual',
     scoreKind: 'moves',
     modes: [
       m('lo3', '3×3', '入门 · 最少 2–3 步'),

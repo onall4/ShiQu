@@ -1,8 +1,8 @@
-// 首页：一本谜题小册的目录。刊头（印章、书名、一行战绩），下面是按编号排列的九道谜题。
+// 首页：一本谜题小册的目录。刊头（印章、书名、一行战绩）、分类页签，下面是按编号排列的谜题。
 import { C, T } from '../ui/theme.js';
-import { text, seal, rule, rrectPath, strokeRRect, tag } from '../ui/draw.js';
+import { text, seal, rule, rrectPath, strokeRRect, tag, measure, fillRRect } from '../ui/draw.js';
 import { iconButton } from '../ui/widgets.js';
-import { GAMES, modeById } from '../games/registry.js';
+import { GAMES, CATEGORIES, categoryOf, modeById } from '../games/registry.js';
 import { Records } from '../core/data.js';
 import { formatScore } from '../core/score.js';
 import { GameScene } from './game.js';
@@ -17,13 +17,16 @@ const COVER_ART = 88;
 export class HomeScene {
   constructor(app) {
     this.app = app;
+    this.filter = null;
     // 内容高度在每次绘制后量出来，供下一帧的滚动容器使用
     this._contentH = 0;
   }
 
   _open(game) {
-    this.app.haptics.tap();
-    this.app.push(new GameScene(this.app, game));
+    const { app } = this;
+    app.haptics.tap();
+    app.sound.play('tap');
+    app.push(new GameScene(app, game));
   }
 
   render(ctx, ui, W, H) {
@@ -42,10 +45,12 @@ export class HomeScene {
     ui.translate(0, -scroll);
 
     let y = this._masthead(ctx, ui, W, top);
-    GAMES.forEach((g, i) => {
-      this._row(ctx, ui, W, y, g, i);
+    y = this._filters(ctx, ui, W, y);
+    const games = this.filter ? GAMES.filter((g) => g.category === this.filter) : GAMES;
+    games.forEach((g, i) => {
+      this._row(ctx, ui, W, y, g, GAMES.indexOf(g));
       y += ROW_H;
-      if (i < GAMES.length - 1) rule(ctx, PAD, y - 1, W - PAD * 2);
+      if (i < games.length - 1) rule(ctx, PAD, y - 1, W - PAD * 2);
     });
     y += 24 + app.insets.bottom;
 
@@ -67,12 +72,48 @@ export class HomeScene {
     text(ctx, this._tally(), tx, y + 45, { ...T.caption, maxWidth: W - tx - PAD - 44 });
     iconButton(ctx, ui, 'home-settings', W - PAD - 40, y + 4, 'tune', () => {
       app.haptics.tap();
+      app.sound.play('tap');
       app.push(new SettingsScene(app));
     });
     y += 66;
     ctx.fillStyle = C.ink;
     ctx.fillRect(PAD, y, W - PAD * 2, 2);
     return y + 2;
+  }
+
+  /** 分类页签：当前项加粗并画朱红下划线；放不下时可左右滑动。点选后列表回到顶部。 */
+  _filters(ctx, ui, W, y) {
+    const { app } = this;
+    const h = 44;
+    const items = [{ id: null, label: '全部' }, ...CATEGORIES];
+    const gap = 22;
+    const widths = items.map((it) => measure(ctx, it.label, 14, 700));
+    const total = widths.reduce((s, w) => s + w, 0) + gap * (items.length - 1) + PAD * 2;
+    ctx.save();
+    ui.save();
+    const sx = ui.scroller('home-filter', 0, y, W, h, total, 'x');
+    ctx.translate(-sx, 0);
+    ui.translate(-sx, 0);
+    let x = PAD;
+    items.forEach((it, i) => {
+      const active = it.id === this.filter;
+      const w = widths[i];
+      ui.region(`filter-${it.id}`, x - gap / 2, y, w + gap, h, {
+        onTap: () => {
+          app.haptics.tap();
+          app.sound.play('tap');
+          this.filter = it.id;
+          ui.setScroll('home', 0);
+        },
+      });
+      text(ctx, it.label, x, y + h / 2 - 1, { size: 14, weight: active ? 700 : 400, color: active ? C.ink : C.inkSoft });
+      if (active) fillRRect(ctx, x, y + h - 9, w, 2, 1, C.seal);
+      x += w + gap;
+    });
+    ui.restore();
+    ctx.restore();
+    rule(ctx, PAD, y + h - 1, W - PAD * 2);
+    return y + h;
   }
 
   /** 刊头下的一行字：玩过就是战绩，没玩过就是一句介绍。 */
@@ -91,11 +132,9 @@ export class HomeScene {
     const best = Records.mode(record, mode.id).best;
     const unfinished = app.progress.hasUnfinished(game.id, mode.id);
 
-    const pressed = ui.region(`row-${game.id}`, 0, y, W, ROW_H, { onTap: () => this._open(game) });
-    if (pressed) {
-      ctx.fillStyle = C.creamDeep;
-      ctx.fillRect(0, y, W, ROW_H - 1);
-    }
+    // 可点范围与原版卡片一致：左右各留 PAD
+    const pressed = ui.region(`row-${game.id}`, PAD, y, W - PAD * 2, ROW_H, { onTap: () => this._open(game) });
+    if (pressed) fillRRect(ctx, PAD - 8, y + 3, W - PAD * 2 + 16, ROW_H - 7, 6, C.creamDeep);
 
     // 编号
     text(ctx, String(index + 1).padStart(2, '0'), PAD, y + 26, { size: 13, weight: 700, color: C.inkFaint, serif: true });
@@ -119,7 +158,7 @@ export class HomeScene {
     if (unfinished) tag(ctx, '未完', tx + titleW + 8, y + 19, 'seal');
     text(ctx, game.tagline, tx, y + 52, { size: 13, color: C.inkSoft, maxWidth: tw });
     const metaY = y + 74;
-    const mw = text(ctx, mode.label, tx, metaY, { ...T.caption, maxWidth: tw });
+    const mw = text(ctx, `${categoryOf(game.category).label} · ${mode.label}`, tx, metaY, { ...T.caption, maxWidth: tw });
     if (best != null) {
       const lx = tx + mw + 10;
       const lw = text(ctx, '最佳', lx, metaY, T.caption);

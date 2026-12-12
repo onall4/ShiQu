@@ -1,6 +1,6 @@
 // 所有小游戏共用的外壳：顶栏（种子、成绩、玩法、重开）、难度切换、结算。
 import { C, T } from '../ui/theme.js';
-import { panel, text, tag, seal, rule, fillRRect, paragraph, paragraphHeight, wrapLines } from '../ui/draw.js';
+import { panel, text, tag, seal, rule, fillRRect, paragraph, paragraphHeight, measure, wrapLines } from '../ui/draw.js';
 import { icon } from '../ui/icons.js';
 import { iconButton, button, BUTTON_H } from '../ui/widgets.js';
 import { showSheet, showConfirm } from '../ui/overlays.js';
@@ -149,6 +149,7 @@ export class GameScene {
     if (mode.id === this.mode.id) return;
     const { app } = this;
     app.haptics.tap();
+    app.sound.play('tap');
     app.settings.setLastMode(this.game.id, mode.id);
     if (this.view) this.view.dispose();
     this.view = null;
@@ -272,6 +273,7 @@ export class GameScene {
   _onTapRestart() {
     const { app } = this;
     app.haptics.tap();
+    app.sound.play('tap');
     if (this.result) {
       this._restart();
       return;
@@ -286,6 +288,7 @@ export class GameScene {
   _showRules() {
     const { app, game } = this;
     app.haptics.tap();
+    app.sound.play('tap');
     const rules = game.rules;
     const ruleHeights = (ctx, w) => rules.map((r) => Math.max(22, paragraphHeight(ctx, r, w - 32, { size: 14 })));
     showSheet(app, {
@@ -311,6 +314,7 @@ export class GameScene {
   _showSeedSheet() {
     const { app, game } = this;
     app.haptics.tap();
+    app.sound.play('tap');
     const current = this.handle.seed;
     const state = { input: '', error: null, copied: false };
     const start = (ov) => {
@@ -412,11 +416,10 @@ export class GameScene {
     const note = customSeed ? '指定种子的对局不计入纪录' : finish.assisted ? '用了提示，不计入最佳纪录' : null;
     const state = { copied: false };
     const ROW = 40;
-    const again = () => this._restart();
 
     showSheet(app, {
       measure() {
-        return 4 + 84 + 16 + 44 + 22 + 20 + (rows.length + (seed ? 1 : 0)) * ROW + (note ? 30 : 0) + 20 + BUTTON_H;
+        return 4 + 84 + 16 + 44 + 22 + 20 + (rows.length + (seed ? 1 : 0)) * ROW + (note ? 30 : 0) + 16 + 20;
       },
       draw(ctx, ui, x, y, w, ov) {
         fillRRect(ctx, x + w / 2 - 18, y - 10, 36, 4, 2, C.inkFaint);
@@ -445,6 +448,7 @@ export class GameScene {
             onTap: () => {
               copyText(seed.code);
               app.haptics.tap();
+              app.sound.play('pop');
               state.copied = true;
             },
           });
@@ -458,12 +462,20 @@ export class GameScene {
           text(ctx, note, x + w / 2, yy + 18, { ...T.caption, align: 'center' });
           yy += 30;
         }
-        yy += 20;
-        const bw = (w - 12) / 2;
-        button(ctx, ui, 'result-close', x, yy, bw, '看看棋盘', () => ov.close(), { variant: 'secondary' });
-        button(ctx, ui, 'result-again', x + bw + 12, yy, bw, '再来一局', () => {
-          ov.close();
-          again();
+        yy += 16;
+        // 与原版一致：不放按钮，只提示收起与重开的方式
+        const hints = [
+          ['swipeDown', '下滑收起'],
+          ['trophyOutline', '奖杯：再看成绩'],
+          ['refresh', '刷新：新的一局'],
+        ];
+        const widths = hints.map(([, t]) => measure(ctx, t, 12) + 17);
+        const total = widths.reduce((s, v) => s + v, 0) + 14 * (hints.length - 1);
+        let hx = x + (w - total) / 2;
+        hints.forEach(([ic, t], i) => {
+          icon(ctx, ic, hx + 7, yy + 10, 14, C.inkSoft);
+          text(ctx, t, hx + 17, yy + 10, T.caption);
+          hx += widths[i] + 14;
         });
       },
     });

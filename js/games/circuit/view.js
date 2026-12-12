@@ -101,6 +101,7 @@ export class View {
       return;
     }
     app.haptics.tap();
+    app.sound.play('tap');
     this.picking = !this.picking;
   }
 

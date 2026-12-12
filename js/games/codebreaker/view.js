@@ -104,6 +104,7 @@ export class View {
   _selectSlot(i) {
     if (this.game.won || i === this.cursor) return;
     this.app.haptics.tap();
+    this.app.sound.play('tap');
     this.cursor = i;
     this.save();
   }

@@ -94,11 +94,9 @@ export class SettingsScene {
   _profile(ctx, ui, W, y) {
     const p = this.app.player.profile;
     const h = 80;
-    const pressed = ui.region('settings-profile', 0, y, W, h, { onTap: () => this._rename() });
-    if (pressed) {
-      ctx.fillStyle = C.creamDeep;
-      ctx.fillRect(0, y, W, h);
-    }
+    // 可点范围与原版资料卡一致：左右各留 PAD
+    const pressed = ui.region('settings-profile', PAD, y, W - PAD * 2, h, { onTap: () => this._rename() });
+    if (pressed) fillRRect(ctx, PAD - 8, y + 3, W - PAD * 2 + 16, h - 6, 6, C.creamDeep);
     const cx = PAD + 24;
     const cy = y + h / 2;
     circle(ctx, cx, cy, 23, null, C.ink, 1.5);

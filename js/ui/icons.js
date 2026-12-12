@@ -81,6 +81,22 @@ const DRAW = {
     ctx.arc(0.22 * s, -0.14 * s, 0.1 * s, -Math.PI * 0.5, Math.PI * 0.5);
     ctx.stroke();
   },
+  trophyOutline(ctx, s) {
+    ctx.beginPath();
+    ctx.moveTo(-0.2 * s, -0.28 * s);
+    ctx.lineTo(0.2 * s, -0.28 * s);
+    ctx.lineTo(0.18 * s, -0.05 * s);
+    ctx.quadraticCurveTo(0.13 * s, 0.1 * s, 0, 0.11 * s);
+    ctx.quadraticCurveTo(-0.13 * s, 0.1 * s, -0.18 * s, -0.05 * s);
+    ctx.closePath();
+    ctx.stroke();
+    line(ctx, [0, 0.12 * s, 0, 0.24 * s]);
+    line(ctx, [-0.14 * s, 0.27 * s, 0.14 * s, 0.27 * s]);
+  },
+  swipeDown(ctx, s) {
+    line(ctx, [0, -0.28 * s, 0, 0.22 * s]);
+    line(ctx, [-0.14 * s, 0.08 * s, 0, 0.24 * s, 0.14 * s, 0.08 * s]);
+  },
   bulb(ctx, s) {
     ctx.beginPath();
     ctx.arc(0, -0.08 * s, 0.2 * s, Math.PI * 0.8, Math.PI * 2.2);
