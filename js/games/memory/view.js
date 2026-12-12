@@ -1,32 +1,34 @@
 // 翻翻乐：画面与交互。
 import { C } from '../../ui/theme.js';
-import { panel, text, fillRRect, circle, tag, measure } from '../../ui/draw.js';
-import { icon } from '../../ui/icons.js';
+import { panel, text, fillRRect, tag, measure } from '../../ui/draw.js';
 import { easeInOut, easeOutBack, progress } from '../../ui/anim.js';
 import { formatDuration } from '../../core/score.js';
 import { MemoryGame, gridFor } from './logic.js';
 import { drawStats, STAT_H } from '../common.js';
 
-/** 图案表（顺序与 Flutter 版一致，数量需等于 SYMBOL_POOL）。 */
+/**
+ * 牌面：18 个宋体字，各配一种印刷油墨色。数量需等于 SYMBOL_POOL；
+ * 顺序决定同一种子下每张牌是哪个字，改动顺序不影响种子互通（逻辑只认下标）。
+ */
 const FACES = [
-  ['❤️', '#FF8E9E'],
-  ['⭐', '#FFD84D'],
-  ['⚡', '#FFB766'],
-  ['🐾', '#D9B38C'],
-  ['🌸', '#FFA6C9'],
-  ['🌿', '#A8E06A'],
-  ['🎂', '#FFC2D4'],
-  ['🎵', '#B9A3FF'],
-  ['⚓', '#7CCBFF'],
-  ['⛱️', '#FF8E72'],
-  ['☁️', '#BFE3FF'],
-  ['🍦', '#FFE0A3'],
-  ['🚀', '#E0B8FF'],
-  ['⛵', '#8FE3E8'],
-  ['☀️', '#FFE066'],
-  ['🌙', '#C7C2FF'],
-  ['💎', '#7FDDB8'],
-  ['🍃', '#CDEB9C'],
+  ['日', '#C8553D'],
+  ['月', '#5E7FA6'],
+  ['山', '#5F7F68'],
+  ['水', '#3F7391'],
+  ['火', '#D06A3A'],
+  ['木', '#6F8F4E'],
+  ['金', '#B08A2E'],
+  ['土', '#8A6A4A'],
+  ['风', '#6E7F8C'],
+  ['云', '#7D8FB3'],
+  ['雨', '#4E8A8A'],
+  ['雪', '#8C9AAE'],
+  ['花', '#B85C78'],
+  ['鸟', '#9A6B3F'],
+  ['鱼', '#3F6F9E'],
+  ['竹', '#4F7F5A'],
+  ['石', '#6B645B'],
+  ['星', '#A07CB0'],
 ];
 
 const FLIP_MS = 320;
@@ -187,45 +189,37 @@ export class View {
   }
 }
 
+/** 牌背：深色纸，细内框，正中一个淡淡的「拾」。 */
 function drawBack(ctx, x, y, w, h) {
-  panel(ctx, x, y, w, h - 3, { color: C.ink, radius: 14 });
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x + 3, y + 3, w - 6, h - 9);
-  ctx.clip();
-  ctx.fillStyle = '#3A3352';
-  for (let yy = y + 5; yy < y + h - 3; yy += 10) {
-    for (let xx = x + 5; xx < x + w; xx += 10) {
-      ctx.beginPath();
-      ctx.arc(xx, yy, 1.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  ctx.restore();
-  const r = w * 0.21;
-  circle(ctx, x + w / 2, y + (h - 3) / 2, r, C.pink, C.cream, 2);
-  icon(ctx, 'question', x + w / 2, y + (h - 3) / 2, w * 0.3, C.ink);
+  panel(ctx, x, y, w, h, { color: C.board, radius: 6, border: null });
+  const inset = Math.max(3, w * 0.07);
+  ctx.strokeStyle = C.boardEdge;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + inset + 0.5, y + inset + 0.5, w - inset * 2 - 1, h - inset * 2 - 1);
+  text(ctx, '拾', x + w / 2, y + h / 2 + 1, { size: w * 0.26, weight: 700, color: C.boardEdge, align: 'center', serif: true });
 }
 
+/** 牌面：亮纸上一个彩色宋体字；配对成功后退到底色里。 */
 function drawFront(ctx, x, y, w, h, card) {
-  const [emoji, color] = FACES[card.symbol % FACES.length];
-  panel(ctx, x, y, w, h - 3, { color: card.matched ? color : C.paper, radius: 14 });
-  const r = w * 0.33;
-  const cy = y + (h - 3) / 2;
-  circle(ctx, x + w / 2, cy, r, card.matched ? C.paper : color, C.ink, 2);
-  text(ctx, emoji, x + w / 2, cy + 1, { size: w * 0.36, weight: 500, align: 'center' });
+  const [glyph, color] = FACES[card.symbol % FACES.length];
+  if (card.matched) {
+    panel(ctx, x, y, w, h, { color: C.creamDeep, radius: 6, border: C.rule, borderWidth: 1 });
+  } else {
+    panel(ctx, x, y, w, h, { color: C.paper, radius: 6 });
+  }
+  text(ctx, glyph, x + w / 2, y + h / 2 + 1, { size: w * 0.52, weight: 700, color, align: 'center', serif: true });
 }
 
 export function drawCover(ctx, x, y, s) {
-  fillRRect(ctx, x, y, s, s, 14, C.pink);
+  fillRRect(ctx, x, y, s, s, 0, C.creamDeep);
   ctx.save();
   ctx.translate(x + s / 2 - 12, y + s / 2 + 2);
-  ctx.rotate(-0.22);
+  ctx.rotate(-0.2);
   drawBack(ctx, -20, -26, 40, 52);
   ctx.restore();
   ctx.save();
   ctx.translate(x + s / 2 + 13, y + s / 2 - 2);
-  ctx.rotate(0.18);
+  ctx.rotate(0.16);
   drawFront(ctx, -20, -26, 40, 52, { symbol: 1, matched: false });
   ctx.restore();
 }
