@@ -10,18 +10,6 @@ import * as queens from './queens/view.js';
 import * as shikaku from './shikaku/view.js';
 import * as lightsout from './lightsout/view.js';
 
-export const CATEGORIES = [
-  { id: 'puzzle', label: '益智', color: C.mint },
-  { id: 'decode', label: '解密', color: C.lavender },
-  { id: 'casual', label: '休闲', color: C.pink },
-  { id: 'focus', label: '专注', color: C.sky },
-  { id: 'math', label: '计算', color: C.coral },
-];
-
-export function categoryOf(id) {
-  return CATEGORIES.find((c) => c.id === id);
-}
-
 const m = (id, label, description) => ({ id, label, description });
 
 export const GAMES = [
@@ -29,7 +17,6 @@ export const GAMES = [
     id: 'circuit',
     title: '回路',
     tagline: '旋转导线，点亮每一盏灯',
-    category: 'puzzle',
     color: C.mint,
     scoreKind: 'timeMs',
     modes: [
@@ -55,7 +42,6 @@ export const GAMES = [
     id: 'codebreaker',
     title: '密码锁',
     tagline: '根据线索，推理出保险箱密码',
-    category: 'decode',
     color: C.lavender,
     scoreKind: 'attempts',
     modes: [
@@ -83,7 +69,6 @@ export const GAMES = [
     id: 'memory',
     title: '翻翻乐',
     tagline: '翻开卡牌，找出所有相同的一对',
-    category: 'casual',
     color: C.pink,
     scoreKind: 'moves',
     modes: [
@@ -106,7 +91,6 @@ export const GAMES = [
     id: 'schulte',
     title: '舒尔特方格',
     tagline: '按顺序找出数字，练专注和眼力',
-    category: 'focus',
     color: C.sky,
     scoreKind: 'preciseTimeMs',
     modes: [
@@ -130,7 +114,6 @@ export const GAMES = [
     id: 'onestroke',
     title: '一笔画',
     tagline: '一笔走遍所有格子，不重复不回头',
-    category: 'puzzle',
     color: C.lemon,
     scoreKind: 'timeMs',
     modes: [
@@ -154,7 +137,6 @@ export const GAMES = [
     id: 'twentyfour',
     title: '24点',
     tagline: '四个数字加减乘除，算出 24',
-    category: 'math',
     color: C.coral,
     scoreKind: 'timeMs',
     modes: [
@@ -176,7 +158,6 @@ export const GAMES = [
     id: 'queens',
     title: '皇冠',
     tagline: '每行每列每块色区各放一顶，彼此不相邻',
-    category: 'decode',
     color: C.lemon,
     scoreKind: 'timeMs',
     modes: [m('q5', '5×5', '入门'), m('q6', '6×6', '简单'), m('q7', '7×7', '进阶'), m('q8', '8×8', '困难'), m('q9', '9×9', '大师')],
@@ -193,7 +174,6 @@ export const GAMES = [
     id: 'shikaku',
     title: '数方',
     tagline: '按数字大小框出矩形，刚好铺满整张棋盘',
-    category: 'math',
     color: C.mint,
     scoreKind: 'timeMs',
     modes: [
@@ -216,7 +196,6 @@ export const GAMES = [
     id: 'lightsout',
     title: '电灯',
     tagline: '牵一发动全身，点亮每一盏电灯',
-    category: 'casual',
     color: C.sky,
     scoreKind: 'moves',
     modes: [
