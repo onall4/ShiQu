@@ -1,4 +1,4 @@
-// Canvas 绘制工具：圆角矩形、粗描边盒子、文字（自动缩小/换行）。
+// Canvas 绘制工具：圆角矩形、描边面板、文字（自动缩小/换行）、标签与印章。
 import { C, D, font } from './theme.js';
 
 export function rrectPath(ctx, x, y, w, h, r) {
@@ -29,38 +29,26 @@ export function strokeRRect(ctx, x, y, w, h, r, color, width) {
   ctx.stroke();
 }
 
-/**
- * 粗描边 + 实色偏移阴影的盒子。h 不含阴影，阴影向下延伸 shadow。
- * pressed 时整体下沉、阴影收起，模拟实体按键。
- */
-export function chunky(ctx, x, y, w, h, opts = {}) {
-  const {
-    color = C.paper,
-    radius = D.radius,
-    shadow = D.shadow,
-    border = C.ink,
-    borderWidth = D.border,
-    pressed = false,
-  } = opts;
-  if (pressed) {
-    y += shadow;
-  } else if (shadow > 0) {
-    fillRRect(ctx, x, y + shadow, w, h, radius, border);
+/** 描边面板。border 为 null 时只填色。 */
+export function panel(ctx, x, y, w, h, opts = {}) {
+  const { color = C.paper, radius = D.radius, border = C.ink, borderWidth = D.border } = opts;
+  if (!border) {
+    fillRRect(ctx, x, y, w, h, radius, color);
+    return;
   }
   fillRRect(ctx, x, y, w, h, radius, border);
-  fillRRect(ctx, x + borderWidth, y + borderWidth, w - borderWidth * 2, h - borderWidth * 2, radius - borderWidth, color);
-  return y;
+  fillRRect(ctx, x + borderWidth, y + borderWidth, w - borderWidth * 2, h - borderWidth * 2, Math.max(0, radius - borderWidth), color);
 }
 
 /** 文字。maxWidth 不够时自动缩小字号（最小 60%）。返回实际宽度。 */
 export function text(ctx, str, x, y, style = {}) {
-  const { size = 14, weight = 500, color = C.ink, align = 'left', baseline = 'middle', maxWidth = 0 } = style;
+  const { size = 14, weight = 400, color = C.ink, align = 'left', baseline = 'middle', maxWidth = 0, serif = false } = style;
   let s = size;
-  ctx.font = font(s, weight);
+  ctx.font = font(s, weight, serif);
   let w = ctx.measureText(str).width;
   if (maxWidth > 0 && w > maxWidth) {
     s = Math.max(size * 0.6, (size * maxWidth) / w);
-    ctx.font = font(s, weight);
+    ctx.font = font(s, weight, serif);
     w = ctx.measureText(str).width;
   }
   ctx.fillStyle = color;
@@ -70,20 +58,23 @@ export function text(ctx, str, x, y, style = {}) {
   return w;
 }
 
-export function measure(ctx, str, size, weight = 500) {
-  ctx.font = font(size, weight);
+export function measure(ctx, str, size, weight = 400, serif = false) {
+  ctx.font = font(size, weight, serif);
   return ctx.measureText(str).width;
 }
 
-/** 按宽度把文字拆成多行（中文逐字、英文数字尽量不断词）。 */
-export function wrapLines(ctx, str, maxWidth, size, weight = 500) {
+// 不能出现在行首的标点（避头点）：宁可让它略微超出行宽，也挂在上一行末尾。
+const NO_LINE_START = /^[，。、；：！？）」』》,.;:!?)]$/;
+
+/** 按宽度把文字拆成多行（中文逐字、英文数字尽量不断词、标点不出现在行首）。 */
+export function wrapLines(ctx, str, maxWidth, size, weight = 400) {
   ctx.font = font(size, weight);
   const lines = [];
   let line = '';
   const tokens = str.match(/[A-Za-z0-9#.:/×÷+−\-()%]+|\s|./g) || [];
   for (const tok of tokens) {
     const next = line + tok;
-    if (ctx.measureText(next).width > maxWidth && line) {
+    if (ctx.measureText(next).width > maxWidth && line && !NO_LINE_START.test(tok)) {
       lines.push(line.trimEnd());
       line = tok.trim() ? tok : '';
     } else {
@@ -96,7 +87,7 @@ export function wrapLines(ctx, str, maxWidth, size, weight = 500) {
 
 /** 多行文字，返回总高度。 */
 export function paragraph(ctx, str, x, y, maxWidth, style = {}) {
-  const { size = 14, weight = 500, color = C.inkSoft, lineHeight = 1.45, align = 'left' } = style;
+  const { size = 14, weight = 400, color = C.inkSoft, lineHeight = 1.5, align = 'left' } = style;
   const lines = wrapLines(ctx, str, maxWidth, size, weight);
   const lh = size * lineHeight;
   ctx.font = font(size, weight);
@@ -109,7 +100,7 @@ export function paragraph(ctx, str, x, y, maxWidth, style = {}) {
 }
 
 export function paragraphHeight(ctx, str, maxWidth, style = {}) {
-  const { size = 14, weight = 500, lineHeight = 1.45 } = style;
+  const { size = 14, weight = 400, lineHeight = 1.5 } = style;
   return wrapLines(ctx, str, maxWidth, size, weight).length * size * lineHeight;
 }
 
@@ -127,24 +118,41 @@ export function circle(ctx, cx, cy, r, fill, stroke, width) {
   }
 }
 
-/** 小标签（胶囊形）。返回宽度。 */
-export function tagChip(ctx, label, x, y, color, align = 'left') {
-  const w = measure(ctx, label, 11, 900) + 16 + 3.6;
-  const h = 20;
+/** 小标签：细线方角，像印在纸上的分类签。tone: 'ink' | 'seal' | 'soft'。返回宽度。 */
+export function tag(ctx, label, x, y, tone = 'ink', align = 'left') {
+  const color = tone === 'seal' ? C.seal : tone === 'soft' ? C.inkSoft : C.ink;
+  const w = measure(ctx, label, 11) + 12;
+  const h = 18;
   const left = align === 'right' ? x - w : x;
-  fillRRect(ctx, left, y, w, h, h / 2, C.ink);
-  fillRRect(ctx, left + 1.8, y + 1.8, w - 3.6, h - 3.6, h / 2, color);
-  text(ctx, label, left + w / 2, y + h / 2 + 0.5, { size: 11, weight: 900, align: 'center' });
+  strokeRRect(ctx, left, y, w, h, 3, color, 1);
+  text(ctx, label, left + w / 2, y + h / 2 + 0.5, { size: 11, color, align: 'center' });
   return w;
 }
 
-/** 虚线圆角框。 */
-export function dashedRRect(ctx, x, y, w, h, r, color) {
+/**
+ * 朱红印章：方形、留白字、内框线。chars 为一或两个字（两个字竖排）。
+ * rotate 为弧度；alpha 用于盖章动画的淡入。
+ */
+export function seal(ctx, cx, cy, size, chars, { rotate = 0, alpha = 1 } = {}) {
   ctx.save();
-  rrectPath(ctx, x, y, w, h, r);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2.2;
-  if (ctx.setLineDash) ctx.setLineDash([8, 6]);
-  ctx.stroke();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(cx, cy);
+  if (rotate) ctx.rotate(rotate);
+  const h = size / 2;
+  fillRRect(ctx, -h, -h, size, size, size * 0.1, C.seal);
+  const inset = size * 0.08;
+  strokeRRect(ctx, -h + inset, -h + inset, size - inset * 2, size - inset * 2, size * 0.05, C.paper, Math.max(1, size * 0.035));
+  const list = [...chars];
+  const fs = list.length > 1 ? size * 0.36 : size * 0.56;
+  list.forEach((ch, i) => {
+    const dy = list.length > 1 ? (i - (list.length - 1) / 2) * fs * 1.05 : 0;
+    text(ctx, ch, 0, dy + fs * 0.04, { size: fs, weight: 700, color: C.paper, align: 'center', serif: true });
+  });
   ctx.restore();
+}
+
+/** 横向细分隔线。 */
+export function rule(ctx, x, y, w, color = C.rule) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, 1);
 }

@@ -1,10 +1,10 @@
 // 各游戏画面共用的布局与工具。
 import { C, T } from '../ui/theme.js';
 import { text, wrapLines } from '../ui/draw.js';
-import { statBar, hintButton, PILL_H } from '../ui/widgets.js';
+import { statBar, hintButton, STAT_H } from '../ui/widgets.js';
 import { formatDuration } from '../core/score.js';
 
-export const STAT_H = PILL_H + 3;
+export { STAT_H };
 
 /** 标准布局：顶部数据条、中间正方形棋盘、底部操作行。 */
 export function standardLayout(x, y, w, h, bottomH = 43) {
@@ -21,7 +21,7 @@ export function standardLayout(x, y, w, h, bottomH = 43) {
 
 /** 用时数据块的值。 */
 export function clockItem(clock, format = formatDuration, extraMs = 0) {
-  return { icon: 'timer', label: '用时', value: format(clock.elapsedMs + extraMs) };
+  return { label: '用时', value: format(clock.elapsedMs + extraMs) };
 }
 
 export function drawStats(ctx, x, y, w, items) {
@@ -35,7 +35,7 @@ export function hintRow(ctx, ui, x, y, w, { left, picking, enabled, onTap, statu
 }
 
 export function statusText(ctx, s, x, cy, w, strong = false) {
-  const lines = wrapLines(ctx, s, w, 12, 700).slice(0, 2);
+  const lines = wrapLines(ctx, s, w, 12).slice(0, 2);
   const lh = 15;
   const top = cy - ((lines.length - 1) * lh) / 2;
   lines.forEach((l, i) => text(ctx, l, x, top + i * lh, { ...T.caption, color: strong ? C.ink : C.inkSoft }));

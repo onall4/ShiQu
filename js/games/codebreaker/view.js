@@ -1,13 +1,14 @@
 // 密码锁：画面与交互。
-import { C, T, alpha } from '../../ui/theme.js';
-import { chunky, text, fillRRect, circle, paragraph } from '../../ui/draw.js';
+import { C, T } from '../../ui/theme.js';
+import { panel, text, fillRRect, circle, paragraph } from '../../ui/draw.js';
 import { icon } from '../../ui/icons.js';
-import { pressable, statPill, PILL_H } from '../../ui/widgets.js';
+import { pressable, statBar, STAT_H } from '../../ui/widgets.js';
 import { easeOutCubic, progress } from '../../ui/anim.js';
 import { formatDuration } from '../../core/score.js';
 import { CodeBreakerGame, configFor, alphabetOf } from './logic.js';
 
-const DIGIT_COLORS = ['#FFD84D', '#FF8E72', '#7FDDB8', '#7CCBFF', '#B9A3FF', '#FFA6C9', '#A8E06A', '#FFB766', '#8FE3E8', '#E0B8FF'];
+// 数字底色：印刷油墨，只用来在历史里一眼认出同一个数字。
+const DIGIT_COLORS = ['#E5B53A', '#D9734E', '#8DBFA3', '#7FA9C9', '#A99CC9', '#D99AA6', '#A9BF7A', '#D9A066', '#86B9B5', '#C2A3C9'];
 export const digitColor = (d) => DIGIT_COLORS[d % DIGIT_COLORS.length];
 
 const ROW_H = 50;
@@ -184,19 +185,20 @@ export class View {
     const now = this.app.now;
     // 顶部：已试、用时、图例
     const legendW = 62;
-    const pw = (w - legendW - 22) / 2;
-    statPill(ctx, x, y, pw, 'key', '已试', `${game.attemptsUsed} 次`);
-    statPill(ctx, x + pw + 10, y, pw, 'timer', '用时', formatDuration(this.clock.elapsedMs));
+    statBar(ctx, x, y, w - legendW - 12, [
+      { label: '已试', value: `${game.attemptsUsed} 次`, accent: game.won },
+      { label: '用时', value: formatDuration(this.clock.elapsedMs) },
+    ]);
     const lx = x + w - legendW;
-    circle(ctx, lx + 5, y + 15, 5, C.mint, C.ink, 1.8);
-    text(ctx, '位置对', lx + 14, y + 15, { size: 11, weight: 700, color: C.inkSoft });
-    circle(ctx, lx + 5, y + 33, 5, C.lemon, C.ink, 1.8);
-    text(ctx, '数字对', lx + 14, y + 33, { size: 11, weight: 700, color: C.inkSoft });
+    exactDot(ctx, lx + 5, y + 11, 5, true);
+    text(ctx, '位置对', lx + 15, y + 11, { size: 11, color: C.inkSoft });
+    exactDot(ctx, lx + 5, y + 29, 5, false);
+    text(ctx, '数字对', lx + 15, y + 29, { size: 11, color: C.inkSoft });
 
     // 底部区域：输入行 + 键盘
     const perRow = this.alphabet.length <= 6 ? this.alphabet.length : this.alphabet.length <= 8 ? 4 : 5;
     const keyRows = Math.ceil(this.alphabet.length / perRow);
-    const keypadH = keyRows * (46 + 3 + 6) + 2 + 48 + 3;
+    const keypadH = keyRows * (46 + 8) + 48;
     const n = config.length;
     const gap = n > 4 ? 8 : 10;
     const sw = Math.min(56, (w - gap * (n - 1)) / n);
@@ -204,7 +206,7 @@ export class View {
     const inputH = 60 * k + 5 + 4 + 4;
     const keypadY = y + h - keypadH;
     const inputY = keypadY - 14 - inputH;
-    const histY = y + PILL_H + 3 + 14;
+    const histY = y + STAT_H + 14;
     const histH = inputY - 14 - histY;
 
     this._history(ctx, ui, x, histY, w, histH, now);
@@ -224,12 +226,12 @@ export class View {
       if (cursor != null) ui.region(`cb-slot-${i}`, sx, inputY, sw, inputH, { onTap: () => this._selectSlot(i) });
       const sh = 60 * k;
       if (v != null) {
-        chunky(ctx, sx, inputY, sw, sh, { color: digitColor(v), radius: 14 * k, shadow: 3.5 });
-        text(ctx, `${v}`, sx + sw / 2, inputY + sh / 2 + 1, { size: 28 * k, weight: 900, align: 'center' });
+        panel(ctx, sx, inputY, sw, sh, { color: digitColor(v), radius: 8 * k });
+        text(ctx, `${v}`, sx + sw / 2, inputY + sh / 2 + 1, { size: 28 * k, weight: 700, align: 'center' });
       } else {
-        chunky(ctx, sx, inputY, sw, sh, { color: C.paper, radius: 14 * k, shadow: 0, border: active ? C.ink : alpha(C.ink, 0.35) });
+        panel(ctx, sx, inputY, sw, sh, { color: C.paper, radius: 8 * k, border: active ? C.ink : C.rule });
       }
-      if (active) fillRRect(ctx, sx + sw / 2 - 11 * k, inputY + sh + 5, 22 * k, 4, 2, C.ink);
+      if (active) fillRRect(ctx, sx + sw / 2 - 11 * k, inputY + sh + 5, 22 * k, 3, 1.5, C.seal);
     }
 
     // 键盘
@@ -251,9 +253,8 @@ export class View {
           kw,
           46,
           {
-            color: isExcluded ? C.creamDeep : digitColor(d),
-            radius: 12,
-            shadow: 3,
+            color: isExcluded ? C.creamDeep : C.paper,
+            radius: 8,
             enabled: !isDisabled,
             onTap: () => this._press(d),
             onLongPress: () => this._toggleExclude(d),
@@ -261,7 +262,7 @@ export class View {
           (c, bx, by) => {
             text(c, `${d}`, bx + kw / 2, by + 24, {
               size: 22,
-              weight: 900,
+              weight: 700,
               align: 'center',
               color: isExcluded || isDisabled ? C.inkFaint : C.ink,
             });
@@ -270,17 +271,16 @@ export class View {
               c.translate(bx + kw / 2, by + 23);
               c.rotate(-0.6);
               c.fillStyle = C.inkSoft;
-              c.fillRect(-15, -1.25, 30, 2.5);
+              c.fillRect(-15, -0.75, 30, 1.5);
               c.restore();
             }
           },
         );
       });
-      ky += 46 + 3 + 6;
+      ky += 46 + 8;
     }
-    ky += 2;
     const bw = (w - 8) / 3;
-    pressable(ctx, ui, 'cb-back', x, ky, bw, 48, { radius: 14, shadow: 3, onTap: () => this._backspace() }, (c, bx, by) => {
+    pressable(ctx, ui, 'cb-back', x, ky, bw, 48, { radius: 8, onTap: () => this._backspace() }, (c, bx, by) => {
       icon(c, 'backspace', bx + bw / 2, by + 24, 24, C.ink);
     });
     const canSubmit = this.filled && !game.won;
@@ -292,25 +292,25 @@ export class View {
       ky,
       bw * 2,
       48,
-      { radius: 14, shadow: 3, color: canSubmit ? C.lavender : C.paper, onTap: () => this._submit() },
+      { radius: 8, color: canSubmit ? C.ink : C.paper, onTap: () => this._submit() },
       (c, bx, by) => {
-        icon(c, 'unlock', bx + bw - 22, by + 25, 20, C.ink);
-        text(c, '试开', bx + bw - 6, by + 24.5, T.subtitle);
+        const fg = canSubmit ? C.paper : C.ink;
+        icon(c, 'unlock', bx + bw - 22, by + 25, 18, fg);
+        text(c, '试开', bx + bw - 6, by + 24.5, { size: 15, weight: canSubmit ? 700 : 400, color: fg });
       },
     );
   }
 
   _history(ctx, ui, x, y, w, h, now) {
     const { game, config } = this;
-    chunky(ctx, x, y, w, h, { color: C.creamDeep, shadow: 0 });
+    panel(ctx, x, y, w, h, { color: C.creamDeep, border: null });
     const hist = game.history;
     if (hist.length === 0) {
       const first = this.alphabet[0];
       const last = this.alphabet[this.alphabet.length - 1];
       const cy = y + h / 2 - 72;
-      chunky(ctx, x + w / 2 - 32, cy, 64, 64, { color: C.lavender, radius: 20 });
-      icon(ctx, 'lock', x + w / 2, cy + 32, 32, C.ink);
-      text(ctx, '保险箱已上锁', x + w / 2, cy + 64 + 4 + 14 + 9, { ...T.subtitle, align: 'center' });
+      icon(ctx, 'lock', x + w / 2, cy + 32, 36, C.ink);
+      text(ctx, '保险箱已上锁', x + w / 2, cy + 64 + 4 + 14 + 9, { ...T.title, size: 18, align: 'center' });
       const msg = `密码共 ${config.length} 位，由 ${first}–${last} 组成${config.allowRepeat ? '，数字可能重复' : '，数字互不重复'}。`;
       const ph = paragraph(ctx, msg, x + 16, cy + 108, w - 32, { size: 14, align: 'center' });
       paragraph(ctx, '长按数字键可以做排除标记。', x + 16, cy + 108 + ph, w - 32, { size: 14, align: 'center' });
@@ -321,9 +321,9 @@ export class View {
     ctx.save();
     ui.save();
     ctx.beginPath();
-    ctx.rect(x + 2.5, y + 2.5, w - 5, h - 5);
+    ctx.rect(x, y, w, h);
     ctx.clip();
-    ui.clip(x + 2.5, y + 2.5, w - 5, h - 5);
+    ui.clip(x, y, w, h);
     ui.scroller('cb-history', x, y, w, h, contentH);
     if (this._scrollToEnd) {
       this._scrollToEnd = false;
@@ -345,13 +345,13 @@ export class View {
       ctx.globalAlpha = a;
       const rx = x + pad;
       const rw = w - pad * 2;
-      chunky(ctx, rx, ry, rw, ROW_H - 2.5, { radius: 14, shadow: 2.5 });
+      panel(ctx, rx, ry, rw, ROW_H, { radius: 8, border: C.rule, borderWidth: 1 });
       const ip = compact ? 8 : 10;
       text(ctx, `#${i + 1}`, rx + ip, ry + 24, { ...T.caption, maxWidth: compact ? 22 : 28 });
       const fbW = 76;
       const fx = rx + rw - ip - fbW;
-      dotCount(ctx, fx, ry + 24, C.mint, row.feedback.exact);
-      dotCount(ctx, fx + 40, ry + 24, C.lemon, row.feedback.partial);
+      dotCount(ctx, fx, ry + 25, true, row.feedback.exact);
+      dotCount(ctx, fx + 40, ry + 25, false, row.feedback.partial);
       const dx0 = rx + ip + (compact ? 22 : 28) + 4;
       const availW = fx - 8 - dx0;
       const tg = compact ? 4 : 6;
@@ -364,22 +364,30 @@ export class View {
   }
 }
 
-function dotCount(ctx, x, cy, color, count) {
-  const active = count > 0;
-  circle(ctx, x + 7, cy, 6.1, active ? color : null, active ? C.ink : C.inkFaint, 1.8);
-  text(ctx, `${count}`, x + 18, cy + 0.5, { size: 16, weight: 900, color: active ? C.ink : C.inkFaint });
+/** 实心点 = 位置对，空心圈 = 数字对（沿用珠玑妙算的黑白钉）。 */
+function exactDot(ctx, cx, cy, r, exact, color = C.ink) {
+  if (exact) circle(ctx, cx, cy, r, color);
+  else circle(ctx, cx, cy, r - 0.75, null, color, 1.5);
+}
+
+function dotCount(ctx, x, cy, exact, count) {
+  const color = count > 0 ? C.ink : C.inkFaint;
+  exactDot(ctx, x + 7, cy, 6, exact, color);
+  text(ctx, `${count}`, x + 19, cy + 0.5, { size: 16, weight: 700, color });
 }
 
 function digitToken(ctx, x, y, d, size) {
-  fillRRect(ctx, x, y, size, size, size * 0.3, C.ink);
-  fillRRect(ctx, x + 2, y + 2, size - 4, size - 4, size * 0.3 - 2, digitColor(d));
-  text(ctx, `${d}`, x + size / 2, y + size / 2 + 0.5, { size: size * 0.5, weight: 900, align: 'center' });
+  fillRRect(ctx, x, y, size, size, size * 0.2, digitColor(d));
+  text(ctx, `${d}`, x + size / 2, y + size / 2 + 0.5, { size: size * 0.5, weight: 700, align: 'center' });
 }
 
 export function drawCover(ctx, x, y, s) {
-  fillRRect(ctx, x, y, s, s, 14, C.lavender);
-  icon(ctx, 'lock', x + s / 2, y + s / 2 - 20, 30, C.ink);
+  fillRRect(ctx, x, y, s, s, 0, C.creamDeep);
+  icon(ctx, 'lock', x + s / 2, y + s / 2 - 20, 28, C.ink);
   [3, 7, 1].forEach((d, i) => digitToken(ctx, x + s / 2 - 31 + i * 21, y + s / 2 - 2, d, 18));
-  const pegs = [C.mint, C.lemon, null];
-  pegs.forEach((c, i) => circle(ctx, x + s / 2 - 11 + i * 11, y + s / 2 + 27, 4, c, c ? C.ink : C.inkFaint, 1.5));
+  [true, false, null].forEach((e, i) => {
+    const cx = x + s / 2 - 11 + i * 11;
+    if (e == null) circle(ctx, cx, y + s / 2 + 27, 3.25, null, C.inkFaint, 1.5);
+    else exactDot(ctx, cx, y + s / 2 + 27, 4, e);
+  });
 }

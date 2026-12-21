@@ -3,7 +3,7 @@ import { screen, vibrate, onShow, onHide, setupShare } from './core/platform.js'
 import { Settings, Player, Records, Progress } from './core/data.js';
 import { Sound } from './core/sound.js';
 import { UI } from './ui/ui.js';
-import { C } from './ui/theme.js';
+import { C, alpha } from './ui/theme.js';
 import { easeOutCubic, progress } from './ui/anim.js';
 
 const TRANSITION_MS = 260;
@@ -42,6 +42,7 @@ export class App {
     this.now = Date.now();
     this._dirty = true;
     this._animUntil = 0;
+    this._animTail = false;
     this._last = Date.now();
 
     this._bindTouches();
@@ -168,7 +169,10 @@ export class App {
       this.syncClocks();
       this._dirty = true;
     }
-    if (!this._dirty && now > this._animUntil) return;
+    const animating = now <= this._animUntil;
+    // 动画窗口结束后再补画一帧：窗口内若掉了帧（切后台、主线程忙），画面也能停在终态
+    if (!this._dirty && !animating && !this._animTail) return;
+    this._animTail = animating;
     this._dirty = false;
     this._render();
   }
@@ -215,7 +219,7 @@ export class App {
     ctx.translate(dx, 0);
     ui.translate(dx, 0);
     if (shadowed && dx > 0) {
-      ctx.fillStyle = 'rgba(34,29,51,0.12)';
+      ctx.fillStyle = alpha(C.ink, 0.12);
       ctx.fillRect(-6, 0, 6, H);
     }
     ctx.fillStyle = C.cream;

@@ -1,8 +1,7 @@
-// 首页：问候、总对局与时长、分类筛选、游戏卡片列表。
-import { C, D, T } from '../ui/theme.js';
-import { chunky, text, tagChip, fillRRect, strokeRRect, circle, dashedRRect, measure } from '../ui/draw.js';
-import { icon } from '../ui/icons.js';
-import { pressable, iconButton } from '../ui/widgets.js';
+// 首页：一本谜题小册的目录。刊头（印章、书名、一行战绩）、分类页签，下面是按编号排列的谜题。
+import { C, T } from '../ui/theme.js';
+import { text, seal, rule, rrectPath, strokeRRect, tag, measure, fillRRect } from '../ui/draw.js';
+import { iconButton } from '../ui/widgets.js';
 import { GAMES, CATEGORIES, categoryOf, modeById } from '../games/registry.js';
 import { Records } from '../core/data.js';
 import { formatScore } from '../core/score.js';
@@ -10,12 +9,17 @@ import { GameScene } from './game.js';
 import { SettingsScene } from './settings.js';
 
 const PAD = 20;
-const CARD_H = 116;
+const ROW_H = 96;
+const COVER = 64;
+// 各游戏的封面按 88px 设计，这里整体缩放后绘制
+const COVER_ART = 88;
 
 export class HomeScene {
   constructor(app) {
     this.app = app;
     this.filter = null;
+    // 内容高度在每次绘制后量出来，供下一帧的滚动容器使用
+    this._contentH = 0;
   }
 
   _open(game) {
@@ -28,166 +32,137 @@ export class HomeScene {
   render(ctx, ui, W, H) {
     const { app } = this;
     const top = app.insets.top;
-    const viewH = H - top;
-    const games = this.filter ? GAMES.filter((g) => g.category === this.filter) : GAMES;
-    const contentH = 16 + 52 + 20 + 74 + 22 + 26 + 12 + 42 + 16 + games.length * (CARD_H + 4 + 14) - 14 + 18 + 80 + 32 + app.insets.bottom;
+    const viewH = H - top + 8;
 
     ctx.save();
     ui.save();
     ctx.beginPath();
-    ctx.rect(0, top - 8, W, viewH + 8);
+    ctx.rect(0, top - 8, W, viewH);
     ctx.clip();
-    ui.clip(0, top - 8, W, viewH + 8);
-    const scroll = ui.scroller('home', 0, top - 8, W, viewH + 8, contentH + 8);
+    ui.clip(0, top - 8, W, viewH);
+    const scroll = ui.scroller('home', 0, top - 8, W, viewH, this._contentH || viewH);
     ctx.translate(0, -scroll);
     ui.translate(0, -scroll);
 
-    let y = top;
-    y = this._header(ctx, ui, W, y);
-    y += 20;
-    y = this._stats(ctx, W, y);
-    y += 22;
-    text(ctx, '全部游戏', PAD, y + 13, T.title);
-    text(ctx, `${GAMES.length}`, PAD + measure(ctx, '全部游戏', 20, 900) + 8, y + 15, T.caption);
-    y += 26 + 12;
+    let y = this._masthead(ctx, ui, W, top);
     y = this._filters(ctx, ui, W, y);
-    y += 16;
-    for (const g of games) {
-      this._card(ctx, ui, W, y, g);
-      y += CARD_H + 4 + 14;
-    }
-    y += 4;
-    dashedRRect(ctx, PAD, y, W - PAD * 2, 80, D.radius, C.inkFaint);
-    icon(ctx, 'sparkle', W / 2, y + 28, 22, C.inkSoft);
-    text(ctx, '更多小游戏正在路上…', W / 2, y + 54, { ...T.subtitle, color: C.inkSoft, align: 'center' });
+    const games = this.filter ? GAMES.filter((g) => g.category === this.filter) : GAMES;
+    games.forEach((g, i) => {
+      this._row(ctx, ui, W, y, g, GAMES.indexOf(g));
+      y += ROW_H;
+      if (i < games.length - 1) rule(ctx, PAD, y - 1, W - PAD * 2);
+    });
+    y += 24 + app.insets.bottom;
 
     ui.restore();
     ctx.restore();
+
+    const contentH = y - top + 8;
+    if (contentH !== this._contentH) {
+      this._contentH = contentH;
+      app.invalidate();
+    }
   }
 
-  _header(ctx, ui, W, y) {
-    chunky(ctx, PAD, y, 52, 52, { color: C.lemon, radius: 16 });
-    text(ctx, '拾', PAD + 26, y + 27, { size: 26, weight: 900, align: 'center' });
-    const tx = PAD + 52 + 14;
-    const maxW = W - tx - PAD - 44 - 12;
-    text(ctx, `嗨，${this.app.player.profile.nickname}`, tx, y + 12, { ...T.caption, maxWidth: maxW });
-    text(ctx, '今天玩点什么？', tx, y + 36, { ...T.display, size: 26, maxWidth: maxW });
-    iconButton(ctx, ui, 'home-settings', W - PAD - 44, y + 4, 'tune', () => {
-      this.app.haptics.tap();
-      this.app.sound.play('tap');
-      this.app.push(new SettingsScene(this.app));
+  _masthead(ctx, ui, W, y) {
+    const { app } = this;
+    seal(ctx, PAD + 25, y + 27, 50, '拾趣', { rotate: -0.05 });
+    const tx = PAD + 50 + 16;
+    text(ctx, '拾趣', tx, y + 18, { size: 28, weight: 700, serif: true });
+    text(ctx, this._tally(), tx, y + 45, { ...T.caption, maxWidth: W - tx - PAD - 44 });
+    iconButton(ctx, ui, 'home-settings', W - PAD - 40, y + 4, 'tune', () => {
+      app.haptics.tap();
+      app.sound.play('tap');
+      app.push(new SettingsScene(app));
     });
-    return y + 56;
+    y += 66;
+    ctx.fillStyle = C.ink;
+    ctx.fillRect(PAD, y, W - PAD * 2, 2);
+    return y + 2;
   }
 
-  _stats(ctx, W, y) {
-    const records = this.app.records.all();
-    const plays = records.reduce((s, r) => s + Records.plays(r), 0);
-    const minutes = Math.floor(records.reduce((s, r) => s + Records.totalDurationMs(r), 0) / 60000);
-    const w = W - PAD * 2;
-    const h = 70;
-    chunky(ctx, PAD, y, w, h, { color: C.ink, border: C.ink });
-    const half = w / 2;
-    const stat = (cx, label, value) => {
-      text(ctx, value, cx, y + 28, { ...T.number, color: C.lemon, align: 'center' });
-      text(ctx, label, cx, y + 52, { ...T.caption, color: '#CFC8DE', align: 'center' });
-    };
-    stat(PAD + half / 2, '总对局', `${plays}`);
-    stat(PAD + half + half / 2, '游戏时长', minutes < 1 ? '<1 分' : `${minutes} 分`);
-    ctx.fillStyle = '#4A4363';
-    ctx.fillRect(PAD + half - 0.75, y + 20, 1.5, 30);
-    return y + h + 4;
-  }
-
+  /** 分类页签：当前项加粗并画朱红下划线；放不下时可左右滑动。点选后列表回到顶部。 */
   _filters(ctx, ui, W, y) {
-    const items = [{ id: null, label: '全部', color: C.lemon }, ...CATEGORIES];
-    const widths = items.map((it) => measure(ctx, it.label, 14, 800) + 36);
-    const total = widths.reduce((s, w) => s + w, 0) + 10 * (items.length - 1) + PAD * 2;
+    const { app } = this;
+    const h = 44;
+    const items = [{ id: null, label: '全部' }, ...CATEGORIES];
+    const gap = 22;
+    const widths = items.map((it) => measure(ctx, it.label, 14, 700));
+    const total = widths.reduce((s, w) => s + w, 0) + gap * (items.length - 1) + PAD * 2;
     ctx.save();
     ui.save();
-    const sx = ui.scroller('home-filter', 0, y - 2, W, 46, total, 'x');
+    const sx = ui.scroller('home-filter', 0, y, W, h, total, 'x');
     ctx.translate(-sx, 0);
     ui.translate(-sx, 0);
     let x = PAD;
     items.forEach((it, i) => {
       const active = it.id === this.filter;
       const w = widths[i];
-      pressable(
-        ctx,
-        ui,
-        `filter-${it.id}`,
-        x,
-        y,
-        w,
-        36,
-        {
-          color: active ? it.color : C.paper,
-          radius: 18,
-          shadow: active ? 3 : 0,
-          onTap: () => {
-            this.app.haptics.tap();
-            this.app.sound.play('tap');
-            this.filter = it.id;
-            ui.setScroll('home', 0);
-          },
+      ui.region(`filter-${it.id}`, x - gap / 2, y, w + gap, h, {
+        onTap: () => {
+          app.haptics.tap();
+          app.sound.play('tap');
+          this.filter = it.id;
+          ui.setScroll('home', 0);
         },
-        (c, bx, by) => {
-          text(c, it.label, bx + w / 2, by + 18.5, { size: 14, weight: 800, color: active ? C.ink : C.inkSoft, align: 'center' });
-        },
-      );
-      x += w + 10;
+      });
+      text(ctx, it.label, x, y + h / 2 - 1, { size: 14, weight: active ? 700 : 400, color: active ? C.ink : C.inkSoft });
+      if (active) fillRRect(ctx, x, y + h - 9, w, 2, 1, C.seal);
+      x += w + gap;
     });
     ui.restore();
     ctx.restore();
-    return y + 42;
+    rule(ctx, PAD, y + h - 1, W - PAD * 2);
+    return y + h;
   }
 
-  _card(ctx, ui, W, y, game) {
+  /** 刊头下的一行字：玩过就是战绩，没玩过就是一句介绍。 */
+  _tally() {
+    const records = this.app.records.all();
+    const plays = records.reduce((s, r) => s + Records.plays(r), 0);
+    if (plays === 0) return `${GAMES.length} 道谜题，挑一道开始`;
+    const minutes = Math.floor(records.reduce((s, r) => s + Records.totalDurationMs(r), 0) / 60000);
+    return `已解 ${plays} 局 · ${minutes < 1 ? '共不到 1 分钟' : `共 ${minutes} 分钟`}`;
+  }
+
+  _row(ctx, ui, W, y, game, index) {
     const { app } = this;
     const record = app.records.recordOf(game.id, game.scoreKind);
     const mode = modeById(game, app.settings.lastMode(game.id));
     const best = Records.mode(record, mode.id).best;
     const unfinished = app.progress.hasUnfinished(game.id, mode.id);
-    const plays = Records.plays(record);
-    const w = W - PAD * 2;
-    pressable(ctx, ui, `card-${game.id}`, PAD, y, w, CARD_H, { onTap: () => this._open(game) }, (c, bx, by) => {
-      const cx = bx + 12;
-      const cy = by + 12;
-      c.save();
-      fillRRect(c, cx, cy, 92, 92, 16, C.ink);
-      c.beginPath();
-      roundClip(c, cx + 2.5, cy + 2.5, 87, 87, 13.5);
-      c.clip();
-      game.module.drawCover(c, cx + 2.5, cy + 2.5, 87, app.now);
-      c.restore();
-      strokeRRect(c, cx, cy, 92, 92, 16, C.ink, D.border);
 
-      const tx = cx + 92 + 14;
-      const tw = bx + w - 12 - tx;
-      let chipX = tx;
-      const cat = categoryOf(game.category);
-      chipX += tagChip(c, cat.label, chipX, cy, cat.color);
-      if (unfinished) chipX += 6 + tagChip(c, '进行中', chipX + 6, cy, C.lemon);
-      if (plays > 0) {
-        text(c, `已玩 ${plays} 局`, tx + tw, cy + 10, { ...T.caption, align: 'right', maxWidth: tx + tw - chipX - 8 });
-      }
-      text(c, game.title, tx, cy + 40, { ...T.title, maxWidth: tw });
-      text(c, game.tagline, tx, cy + 62, { size: 13, weight: 500, color: C.inkSoft, maxWidth: tw });
-      const rowY = cy + 80;
-      icon(c, 'trophyOutline', tx + 7, rowY, 15, C.inkSoft);
-      const label = best == null ? `${mode.label} · 还没有纪录` : `${mode.label} · 最佳 ${formatScore(game.scoreKind, best)}`;
-      text(c, label, tx + 18, rowY + 0.5, { ...T.caption, maxWidth: tw - 18 - 36 });
-      circle(c, tx + tw - 15, rowY, 15, game.color, C.ink, 2);
-      icon(c, 'play', tx + tw - 14, rowY, 18, C.ink);
-    });
+    // 可点范围与原版卡片一致：左右各留 PAD
+    const pressed = ui.region(`row-${game.id}`, PAD, y, W - PAD * 2, ROW_H, { onTap: () => this._open(game) });
+    if (pressed) fillRRect(ctx, PAD - 8, y + 3, W - PAD * 2 + 16, ROW_H - 7, 6, C.creamDeep);
+
+    // 编号
+    text(ctx, String(index + 1).padStart(2, '0'), PAD, y + 26, { size: 13, weight: 700, color: C.inkFaint, serif: true });
+
+    // 封面
+    const cx = PAD + 28;
+    const cy = y + (ROW_H - COVER) / 2;
+    ctx.save();
+    rrectPath(ctx, cx, cy, COVER, COVER, 6);
+    ctx.clip();
+    ctx.translate(cx, cy);
+    ctx.scale(COVER / COVER_ART, COVER / COVER_ART);
+    game.module.drawCover(ctx, 0, 0, COVER_ART, app.now);
+    ctx.restore();
+    strokeRRect(ctx, cx, cy, COVER, COVER, 6, C.ink, 1);
+
+    // 文字
+    const tx = cx + COVER + 14;
+    const tw = W - PAD - tx;
+    const titleW = text(ctx, game.title, tx, y + 28, { ...T.title, size: 19, maxWidth: tw - 44 });
+    if (unfinished) tag(ctx, '未完', tx + titleW + 8, y + 19, 'seal');
+    text(ctx, game.tagline, tx, y + 52, { size: 13, color: C.inkSoft, maxWidth: tw });
+    const metaY = y + 74;
+    const mw = text(ctx, `${categoryOf(game.category).label} · ${mode.label}`, tx, metaY, { ...T.caption, maxWidth: tw });
+    if (best != null) {
+      const lx = tx + mw + 10;
+      const lw = text(ctx, '最佳', lx, metaY, T.caption);
+      text(ctx, formatScore(game.scoreKind, best), lx + lw + 4, metaY, { size: 12, weight: 700, color: C.ink });
+    }
   }
-}
-
-function roundClip(ctx, x, y, w, h, r) {
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
 }

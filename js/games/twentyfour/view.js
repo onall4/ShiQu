@@ -1,10 +1,9 @@
 // 24点：画面与交互。
 import { C, T } from '../../ui/theme.js';
-import { chunky, text, fillRRect, circle } from '../../ui/draw.js';
-import { icon } from '../../ui/icons.js';
+import { panel, text, fillRRect, circle, seal } from '../../ui/draw.js';
 import { pressable, smallButton } from '../../ui/widgets.js';
 import { showConfirm } from '../../ui/overlays.js';
-import { easeOutBack, progress } from '../../ui/anim.js';
+import { easeOutCubic, progress } from '../../ui/anim.js';
 import { TwentyFourGame, levelFor, bestSolution, OPS, Fraction, GOAL } from './logic.js';
 import { drawStats, clockItem, STAT_H } from '../common.js';
 
@@ -172,7 +171,7 @@ export class View {
     };
     // 第一次看答案前提醒：看过答案的对局不计入最佳纪录
     if (game.answersShown === 0) {
-      showConfirm(app, { title: '看答案？', message: '看过答案的对局不计入最佳纪录。', confirmLabel: '看答案', confirmColor: C.coral, cancelLabel: '再想想' }, (ok) => ok && doReveal());
+      showConfirm(app, { title: '看答案？', message: '看过答案的对局不计入最佳纪录。', confirmLabel: '看答案', cancelLabel: '再想想' }, (ok) => ok && doReveal());
     } else {
       doReveal();
     }
@@ -185,7 +184,7 @@ export class View {
     const displayIndex = solved ? game.index - 1 : game.index;
     const current = Math.min(displayIndex + 1, game.total);
     drawStats(ctx, x, y, w, [
-      { icon: 'cards', label: '题目', value: `${current}/${game.total}`, color: game.completed && !solved ? C.coral : C.paper },
+      { label: '题目', value: `${current}/${game.total}`, accent: game.completed && !solved },
       clockItem(this.clock),
     ]);
 
@@ -193,7 +192,7 @@ export class View {
     const opH = 46;
     const actH = 43;
     const answerH = this.answer ? 10 + 40 : 0;
-    const bottomTotal = answerH + 12 + opH + 3 + 10 + actH;
+    const bottomTotal = answerH + 12 + opH + 10 + actH;
     const top = y + STAT_H + 16;
     const avail = y + h - bottomTotal - top;
     const side = Math.min(w, avail);
@@ -206,7 +205,7 @@ export class View {
     if (solved) {
       scale = 1 + 0.06 * Math.sin(progress(now, solved.at, 300) * Math.PI);
     } else {
-      scale = 0.85 + 0.15 * easeOutBack(progress(now, this.entryAt, 320));
+      scale = 0.94 + 0.06 * easeOutCubic(progress(now, this.entryAt, 240));
       const st = progress(now, this.shakeAt, 420);
       if (this.shakeAt && st < 1) dx = Math.sin(st * Math.PI * 6) * 10 * (1 - st);
     }
@@ -215,9 +214,7 @@ export class View {
     ctx.scale(scale, scale);
     ctx.translate(-(gx + side / 2), -(gy + side / 2));
     if (!solved && game.completed) {
-      circle(ctx, gx + side / 2, gy + side / 2 + 2, 48, C.ink);
-      chunky(ctx, gx + side / 2 - 48, gy + side / 2 - 48, 96, 96, { color: C.coral, radius: 48 });
-      icon(ctx, 'check', gx + side / 2, gy + side / 2, 56, C.ink);
+      seal(ctx, gx + side / 2, gy + side / 2, 96, '好', { rotate: -0.1 });
     } else {
       const slots = solved ? [0, 1, 2, 3].map((k) => (k === solved.slot ? new Fraction(GOAL) : null)) : game.slots;
       const gap = 14;
@@ -226,15 +223,18 @@ export class View {
       slots.forEach((v, i) => {
         const cx = gx + pad + (i % 2) * (cs + gap);
         const cy = gy + pad + Math.floor(i / 2) * (cs + gap);
-        const ch = cs - 4;
+        const ch = cs;
         if (!v) {
-          fillRRect(ctx, cx, cy, cs, ch, 20, C.creamDeep);
+          fillRRect(ctx, cx, cy, cs, ch, 8, C.creamDeep);
           return;
         }
-        const color = solved && solved.slot === i ? C.lemon : this.selected === i ? C.coral : C.paper;
-        pressable(ctx, ui, `tf-card-${i}`, cx, cy, cs, ch, { color, radius: 20, onTap: solved ? null : () => this._tapCard(i) }, (c, bx, by) => {
+        const goal = solved && solved.slot === i;
+        const picked = this.selected === i;
+        const color = picked ? C.ink : C.paper;
+        const fg = goal ? C.seal : picked ? C.paper : C.ink;
+        pressable(ctx, ui, `tf-card-${i}`, cx, cy, cs, ch, { color, radius: 8, border: goal ? C.seal : C.ink, onTap: solved ? null : () => this._tapCard(i) }, (c, bx, by) => {
           const label = v.toString();
-          text(c, label, bx + cs / 2, by + ch / 2 + 1, { size: Math.min(cs * 0.36, 64), weight: 900, align: 'center', maxWidth: cs * 0.7 });
+          text(c, label, bx + cs / 2, by + ch / 2 + 1, { size: Math.min(cs * 0.36, 64), weight: 700, align: 'center', maxWidth: cs * 0.7, serif: true, color: fg });
         });
       });
     }
@@ -243,7 +243,7 @@ export class View {
     let by = y + h - bottomTotal;
     if (this.answer) {
       by += 10;
-      chunky(ctx, x, by, w, 40, { color: C.cream, shadow: 0, radius: 12 });
+      panel(ctx, x, by, w, 40, { color: C.paper, radius: 8, border: C.rule, borderWidth: 1 });
       text(ctx, `答案：${this.answer} = 24`, x + w / 2, by + 20, { ...T.subtitle, align: 'center', maxWidth: w - 28 });
       by += 40;
     }
@@ -258,11 +258,11 @@ export class View {
         by,
         ow,
         opH,
-        { color: this.op === op.id ? C.lemon : C.paper, radius: 14, shadow: 3, onTap: game.completed ? null : () => this._tapOp(op.id), enabled: !game.completed },
-        (c, bx2, by2) => text(c, op.symbol, bx2 + ow / 2, by2 + opH / 2 + 1, { size: 26, weight: 900, align: 'center' }),
+        { color: this.op === op.id ? C.ink : C.paper, radius: 8, onTap: game.completed ? null : () => this._tapOp(op.id), enabled: !game.completed },
+        (c, bx2, by2) => text(c, op.symbol, bx2 + ow / 2, by2 + opH / 2 + 1, { size: 24, align: 'center', color: this.op === op.id ? C.paper : C.ink }),
       );
     });
-    by += opH + 3 + 10;
+    by += opH + 10;
     const aw = (w - 20) / 3;
     smallButton(ctx, ui, 'tf-undo', x, by, '撤销', 'undo', () => this._undo(), { enabled: game.canUndo, w: aw });
     smallButton(ctx, ui, 'tf-reset', x + aw + 10, by, '重置', 'restart', () => this._reset(), { enabled: game.canUndo, w: aw });
@@ -274,18 +274,17 @@ export class View {
 }
 
 export function drawCover(ctx, x, y, s) {
-  ctx.fillStyle = C.coral;
+  ctx.fillStyle = C.creamDeep;
   ctx.fillRect(x, y, s, s);
   const card = (cx, cy, n) => {
-    fillRRect(ctx, cx - 13, cy - 13, 26, 26, 6, C.ink);
-    fillRRect(ctx, cx - 11.4, cy - 11.4, 22.8, 22.8, 4.5, C.paper);
-    text(ctx, n, cx, cy + 1, { size: 14, weight: 900, align: 'center' });
+    panel(ctx, cx - 13, cy - 13, 26, 26, { color: C.paper, radius: 3, borderWidth: 1 });
+    text(ctx, n, cx, cy + 1, { size: 14, weight: 700, align: 'center', serif: true });
   };
   const m = s / 2;
   card(x + m - 24, y + m - 24, '3');
   card(x + m + 24, y + m - 24, '8');
   card(x + m - 24, y + m + 24, '8');
   card(x + m + 24, y + m + 24, '3');
-  circle(ctx, x + m, y + m, 18, C.lemon, C.ink, 2);
-  text(ctx, '24', x + m, y + m + 1, { size: 14, weight: 900, align: 'center' });
+  circle(ctx, x + m, y + m, 17, C.seal);
+  text(ctx, '24', x + m, y + m + 1, { size: 14, weight: 700, align: 'center', color: C.paper, serif: true });
 }

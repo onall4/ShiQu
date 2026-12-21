@@ -1,128 +1,128 @@
-// 常用组件：可按压的粗描边按钮、图标按钮、文字按钮、数据块、提示按钮。
-import { C, D, mix, T } from './theme.js';
-import { chunky, text, measure, fillRRect } from './draw.js';
+// 常用组件：可按压的面板、图标按钮、文字按钮、数据行、提示按钮、开关。
+import { C, D, mix } from './theme.js';
+import { panel, text, measure, fillRRect, circle } from './draw.js';
 import { icon } from './icons.js';
 
+function isDark(hex) {
+  const p = parseInt(hex.slice(1), 16);
+  return ((p >> 16) & 255) * 0.3 + ((p >> 8) & 255) * 0.59 + (p & 255) * 0.11 < 128;
+}
+
+/** 按下时的填色：浅色压暗一点，深色提亮一点。 */
+function pressedFill(color) {
+  return isDark(color) ? mix(color, C.paper, 0.18) : mix(color, C.ink, 0.08);
+}
+
 /**
- * 可按压的盒子。总占高 = h + shadow（预留阴影空间，按下时下沉）。
- * content(ctx, x, y, w, h) 在盒子内容区绘制（已计入下沉）。
+ * 可按压的面板。按下时只改变填色，不位移。
+ * content(ctx, x, y, w, h, pressed) 在面板内容区绘制。
  */
 export function pressable(ctx, ui, id, x, y, w, h, opts, content) {
-  const { color = C.paper, radius = D.radius, shadow = D.shadow, enabled = true, onTap, onLongPress, borderWidth } = opts;
+  const { color = C.paper, radius = D.radius, enabled = true, onTap, onLongPress, border = C.ink, borderWidth } = opts;
   const active = enabled && (onTap || onLongPress);
-  const pressed = active ? ui.region(id, x, y, w, h + shadow, { onTap, onLongPress }) : false;
-  const by = chunky(ctx, x, y, w, h, {
-    color: enabled ? color : mix(color, C.creamDeep, 0.6),
-    radius,
-    shadow: pressed || !enabled ? 0 : shadow,
-    border: enabled ? C.ink : C.inkFaint,
-    borderWidth,
-    pressed: pressed,
-  });
-  if (!enabled && shadow > 0 && !pressed) {
-    // 禁用时没有阴影，但位置不变
-  }
-  if (content) content(ctx, x, by, w, h, pressed);
+  const pressed = active ? ui.region(id, x, y, w, h, { onTap, onLongPress }) : false;
+  const fill = !enabled ? mix(color, C.creamDeep, 0.6) : pressed ? pressedFill(color) : color;
+  panel(ctx, x, y, w, h, { color: fill, radius, border: border && (enabled ? border : C.inkFaint), borderWidth });
+  if (content) content(ctx, x, y, w, h, pressed);
   return pressed;
 }
 
-/** 方形图标按钮（44×44，阴影 3）。 */
+/** 图标按钮：不加框，按下时垫一个浅圆。tone 为 'seal' 时图标用朱红。返回占宽。 */
 export function iconButton(ctx, ui, id, x, y, name, onTap, opts = {}) {
-  const { color = C.paper, size = 44, enabled = true } = opts;
-  pressable(ctx, ui, id, x, y, size, size, { color, radius: D.radiusSm, shadow: 3, onTap, enabled }, (c, bx, by) => {
-    icon(c, name, bx + size / 2, by + size / 2, size * 0.5, enabled ? C.ink : C.inkFaint);
-  });
-  return size + 3;
+  const { size = 44, enabled = true, tone = 'ink' } = opts;
+  const pressed = enabled ? ui.region(id, x, y, size, size, { onTap }) : false;
+  if (pressed) circle(ctx, x + size / 2, y + size / 2, size * 0.44, C.creamDeep);
+  const color = !enabled ? C.inkFaint : tone === 'seal' ? C.seal : C.ink;
+  icon(ctx, name, x + size / 2, y + size / 2, size * 0.5, color);
+  return size;
 }
 
 export const BUTTON_H = 48;
 
-/** 文字按钮（可带图标）。返回总高度（含阴影）。 */
+// 按钮变体：[底色, 字色, 描边]
+const VARIANTS = {
+  primary: [C.ink, C.paper, C.ink],
+  secondary: [C.paper, C.ink, C.ink],
+  danger: [C.paper, C.seal, C.seal],
+};
+
+/** 文字按钮（可带图标）。variant: primary | secondary | danger。返回高度。 */
 export function button(ctx, ui, id, x, y, w, label, onTap, opts = {}) {
-  const { color = C.lemon, iconName = null, enabled = true, h = BUTTON_H, size = 15 } = opts;
-  pressable(ctx, ui, id, x, y, w, h, { color, radius: 16, onTap, enabled }, (c, bx, by) => {
-    const tw = measure(c, label, size, 800);
-    const iw = iconName ? 28 : 0;
+  const { variant = 'primary', iconName = null, enabled = true, h = BUTTON_H, size = 15 } = opts;
+  const [bg, fg, border] = enabled ? VARIANTS[variant] : [C.creamDeep, C.inkFaint, C.inkFaint];
+  pressable(ctx, ui, id, x, y, w, h, { color: bg, border, radius: D.radiusSm, onTap, enabled }, (c, bx, by) => {
+    const weight = variant === 'primary' ? 700 : 400;
+    const tw = measure(c, label, size, weight);
+    const iw = iconName ? 26 : 0;
     const left = bx + (w - tw - iw) / 2;
-    if (iconName) icon(c, iconName, left + 10, by + h / 2, 20, enabled ? C.ink : C.inkFaint);
-    text(c, label, left + iw, by + h / 2 + 0.5, { size, weight: 800, color: enabled ? C.ink : C.inkFaint, maxWidth: w - 16 - iw });
+    if (iconName) icon(c, iconName, left + 9, by + h / 2, 18, fg);
+    text(c, label, left + iw, by + h / 2 + 0.5, { size, weight, color: fg, maxWidth: w - 16 - iw });
   });
-  return h + D.shadow;
+  return h;
 }
 
-/** 文字按钮的自然宽度。 */
-export function buttonWidth(ctx, label, iconName) {
-  return measure(ctx, label, 15, 800) + 40 + (iconName ? 28 : 0);
-}
+export const STAT_H = 40;
 
-export const PILL_H = 48;
-
-/** 抬头数据块，如“用时 01:23”。高 PILL_H，阴影 3。 */
-export function statPill(ctx, x, y, w, iconName, label, value, color = C.paper) {
-  chunky(ctx, x, y, w, PILL_H, { color, radius: 14, shadow: 3 });
-  const pad = 12;
-  icon(ctx, iconName, x + pad + 9, y + PILL_H / 2, 18, C.ink);
-  const tx = x + pad + 24;
-  const maxW = w - (tx - x) - 8;
-  text(ctx, label, tx, y + 15, { size: 10, weight: 700, color: C.inkSoft, maxWidth: maxW });
-  text(ctx, value, tx, y + 32, { size: 16, weight: 900, color: C.ink, maxWidth: maxW });
-}
-
-/** 一行等宽数据块。items: [{icon, label, value, color?}] */
+/**
+ * 一行数据：小字标签在上、数字在下，列之间用细竖线隔开。
+ * items: [{ label, value, accent? }]，accent 为真时数字用朱红。
+ */
 export function statBar(ctx, x, y, w, items) {
-  const gap = 10;
-  const iw = (w - gap * (items.length - 1)) / items.length;
-  items.forEach((it, i) => statPill(ctx, x + i * (iw + gap), y, iw, it.icon, it.label, it.value, it.color));
-  return PILL_H + 3;
+  const cw = w / items.length;
+  items.forEach((it, i) => {
+    const cx = x + i * cw;
+    if (i > 0) {
+      ctx.fillStyle = C.rule;
+      ctx.fillRect(cx, y + 4, 1, STAT_H - 8);
+    }
+    const tx = i === 0 ? cx : cx + 14;
+    const maxWidth = cw - (i === 0 ? 8 : 20);
+    text(ctx, it.label, tx, y + 9, { size: 11, color: C.inkSoft, maxWidth });
+    text(ctx, it.value, tx, y + 29, { size: 18, weight: 700, color: it.accent ? C.seal : C.ink, maxWidth });
+  });
+  return STAT_H;
 }
+
+const SMALL_H = 40;
 
 /** 提示按钮：显示剩余次数；选格子期间变成「取消」。返回宽度。 */
 export function hintButton(ctx, ui, id, x, y, { left, picking, enabled, onTap, align = 'left' }) {
   const label = picking ? '取消' : `提示 ${left}`;
-  const w = measure(ctx, label, 14, 800) + 14 * 2 + 24;
-  const h = 40;
+  const w = measure(ctx, label, 14) + 14 * 2 + 22;
   const bx0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
-  pressable(ctx, ui, id, bx0, y, w, h, { color: picking ? C.lemon : C.paper, radius: 14, shadow: 3, onTap, enabled }, (c, bx, by) => {
-    const col = enabled ? C.ink : C.inkFaint;
-    icon(c, picking ? 'close' : 'bulb', bx + 14 + 9, by + h / 2, 18, col);
-    text(c, label, bx + 14 + 24, by + h / 2 + 0.5, { size: 14, weight: 800, color: col });
+  const bg = picking ? C.ink : C.paper;
+  pressable(ctx, ui, id, bx0, y, w, SMALL_H, { color: bg, radius: D.radiusSm, onTap, enabled }, (c, bx, by) => {
+    const col = !enabled ? C.inkFaint : picking ? C.paper : C.ink;
+    icon(c, picking ? 'close' : 'bulb', bx + 14 + 8, by + SMALL_H / 2, 16, col);
+    text(c, label, bx + 14 + 22, by + SMALL_H / 2 + 0.5, { size: 14, color: col });
   });
   return w;
 }
 
 /** 小号文字按钮（如「撤销」「重置」），高 40。返回宽度。 */
 export function smallButton(ctx, ui, id, x, y, label, iconName, onTap, opts = {}) {
-  const { enabled = true, color = C.paper, align = 'left', w: fixedW } = opts;
-  const w = fixedW || measure(ctx, label, 14, 800) + 28 + (iconName ? 24 : 0);
-  const h = 40;
+  const { enabled = true, align = 'left', w: fixedW } = opts;
+  const w = fixedW || measure(ctx, label, 14) + 28 + (iconName ? 22 : 0);
   const bx0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
-  pressable(ctx, ui, id, bx0, y, w, h, { color, radius: 14, shadow: 3, onTap, enabled }, (c, bx, by) => {
+  pressable(ctx, ui, id, bx0, y, w, SMALL_H, { color: C.paper, radius: D.radiusSm, onTap, enabled }, (c, bx, by) => {
     const col = enabled ? C.ink : C.inkFaint;
-    const tw = measure(c, label, 14, 800);
-    const start = bx + (w - tw - (iconName ? 24 : 0)) / 2;
-    if (iconName) icon(c, iconName, start + 9, by + h / 2, 18, col);
-    text(c, label, start + (iconName ? 24 : 0), by + h / 2 + 0.5, { size: 14, weight: 800, color: col });
+    const tw = measure(c, label, 14);
+    const start = bx + (w - tw - (iconName ? 22 : 0)) / 2;
+    if (iconName) icon(c, iconName, start + 8, by + SMALL_H / 2, 16, col);
+    text(c, label, start + (iconName ? 22 : 0), by + SMALL_H / 2 + 0.5, { size: 14, color: col });
   });
   return w;
 }
 
 /** 开关（设置页）。 */
 export function toggleSwitch(ctx, x, y, on) {
-  const w = 52;
-  const h = 30;
-  fillRRect(ctx, x, y, w, h, h / 2, C.ink);
-  fillRRect(ctx, x + 2, y + 2, w - 4, h - 4, h / 2 - 2, on ? C.mint : C.paper);
-  const r = on ? 11 : 8;
-  const cx = on ? x + w - 15 : x + 15;
-  ctx.beginPath();
-  ctx.arc(cx, y + h / 2, r, 0, Math.PI * 2);
-  ctx.fillStyle = on ? C.paper : C.ink;
-  ctx.fill();
+  const w = 46;
+  const h = 26;
   if (on) {
-    ctx.strokeStyle = C.ink;
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    fillRRect(ctx, x, y, w, h, h / 2, C.ink);
+  } else {
+    fillRRect(ctx, x, y, w, h, h / 2, C.inkFaint);
+    fillRRect(ctx, x + 1.5, y + 1.5, w - 3, h - 3, h / 2 - 1.5, C.creamDeep);
   }
+  circle(ctx, on ? x + w - h / 2 : x + h / 2, y + h / 2, h / 2 - 4, on ? C.paper : C.inkSoft);
 }
-
-export { T };

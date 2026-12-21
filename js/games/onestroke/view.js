@@ -1,6 +1,6 @@
 // 一笔画：画面与交互。
-import { C, alpha } from '../../ui/theme.js';
-import { chunky, fillRRect, rrectPath, circle } from '../../ui/draw.js';
+import { C, alpha, mix } from '../../ui/theme.js';
+import { panel, fillRRect, rrectPath, circle } from '../../ui/draw.js';
 import { OneStrokePuzzle, configFor } from './logic.js';
 import { drawStats, clockItem, hintRow, STAT_H } from '../common.js';
 
@@ -151,7 +151,7 @@ export class View {
     const p = this.puzzle;
     drawStats(ctx, x, y, w, [
       clockItem(this.clock),
-      { icon: 'gesture', label: '进度', value: `${p.path.length}/${p.openCount}`, color: p.completed ? C.lemon : C.paper },
+      { label: '进度', value: `${p.path.length}/${p.openCount}`, accent: p.completed },
     ]);
     const bottomH = 43;
     const top = y + STAT_H + 16;
@@ -162,7 +162,7 @@ export class View {
     const bh = cell * p.rows + pad * 2;
     const bx = x + (w - bw) / 2;
     const by = top + (availH - bh) / 2;
-    chunky(ctx, bx, by, bw, bh, { color: C.creamDeep, radius: 20 });
+    panel(ctx, bx, by, bw, bh, { color: C.creamDeep, radius: 10, border: null });
     const ox = bx + pad;
     const oy = by + pad;
     drawBoard(ctx, ox, oy, cell, p.cols, p.rows, p.walls, p.start, p.path, p.completed, p.hints, this.picking);
@@ -202,7 +202,8 @@ export class View {
 
 function drawBoard(ctx, ox, oy, cell, cols, rows, walls, start, path, completed, hints, picking) {
   const gap = Math.max(2, cell * 0.07);
-  const radius = cell * 0.2;
+  const radius = cell * 0.12;
+  const trail = mix(C.paper, C.lemon, 0.55);
   const visited = new Set(path);
   const center = (i) => [ox + ((i % cols) + 0.5) * cell, oy + (Math.floor(i / cols) + 0.5) * cell];
   const bw = Math.max(1.5, cell * 0.04);
@@ -214,10 +215,10 @@ function drawBoard(ctx, ox, oy, cell, cols, rows, walls, start, path, completed,
       fillRRect(ctx, rx, ry, s, s, radius, alpha(C.ink, 0.78));
       continue;
     }
-    fillRRect(ctx, rx, ry, s, s, radius, visited.has(i) ? C.lemon : C.paper);
+    fillRRect(ctx, rx, ry, s, s, radius, visited.has(i) ? trail : C.paper);
     if (picking && !hints.has(i)) {
       rrectPath(ctx, rx + bw / 2, ry + bw / 2, s - bw, s - bw, radius);
-      ctx.strokeStyle = C.sky;
+      ctx.strokeStyle = C.seal;
       ctx.lineWidth = bw * 2;
     } else {
       rrectPath(ctx, rx, ry, s, s, radius);
@@ -229,7 +230,7 @@ function drawBoard(ctx, ox, oy, cell, cols, rows, walls, start, path, completed,
   // 提示：参考路线在这格的走向
   for (const [i, { from, to }] of hints) {
     const [cx, cy] = center(i);
-    ctx.strokeStyle = C.sky;
+    ctx.strokeStyle = C.seal;
     ctx.lineWidth = cell * 0.24;
     ctx.lineCap = 'round';
     for (const nb of [from, to]) {
@@ -241,7 +242,7 @@ function drawBoard(ctx, ox, oy, cell, cols, rows, walls, start, path, completed,
       ctx.stroke();
     }
     if (to == null) {
-      circle(ctx, cx, cy, cell * 0.16, C.sky);
+      circle(ctx, cx, cy, cell * 0.16, C.seal);
       continue;
     }
     const [tx, ty] = center(to);
@@ -282,7 +283,7 @@ function drawBoard(ctx, ox, oy, cell, cols, rows, walls, start, path, completed,
 }
 
 export function drawCover(ctx, x, y, s) {
-  ctx.fillStyle = C.lemon;
+  ctx.fillStyle = C.creamDeep;
   ctx.fillRect(x, y, s, s);
   const walls = Array.from({ length: 9 }, (_, i) => i === 5);
   const cell = (s - 20) / 3;

@@ -1,13 +1,14 @@
 // 回路：画面与交互。
-import { C } from '../../ui/theme.js';
-import { chunky, fillRRect, strokeRRect, circle } from '../../ui/draw.js';
+import { C, alpha, mix } from '../../ui/theme.js';
+import { panel, fillRRect, strokeRRect, circle } from '../../ui/draw.js';
 import { icon } from '../../ui/icons.js';
-import { easeOutBack, progress } from '../../ui/anim.js';
+import { easeOutCubic, progress } from '../../ui/anim.js';
 import { CircuitPuzzle, Dir } from './logic.js';
 import { standardLayout, drawStats, clockItem, hintRow, grid } from '../common.js';
 
 const POWER = C.lemon;
-const IDLE = '#6E6690';
+const IDLE = C.boardMute;
+const GLOW = alpha(C.lemon, 0.22);
 
 export function sizeFor(modeId) {
   switch (modeId) {
@@ -133,9 +134,9 @@ export class View {
   }
 
   get _status() {
-    if (this.puzzle.solved) return '全部点亮！';
+    if (this.puzzle.solved) return '全部通电';
     if (this.picking) return '点一块格子，它会被转到正确方向并锁定';
-    return '点击格子旋转导线';
+    return '点格子旋转导线';
   }
 
   render(ctx, ui, x, y, w, h) {
@@ -143,12 +144,11 @@ export class View {
     const L = standardLayout(x, y, w, h);
     drawStats(ctx, x, L.statY, w, [
       clockItem(this.clock),
-      { icon: 'rotate', label: '旋转', value: `${puzzle.moves}` },
+      { label: '旋转', value: `${puzzle.moves}` },
       {
-        icon: 'bolt',
         label: '通电',
         value: `${puzzle.poweredCount}/${puzzle.cellCount}`,
-        color: puzzle.solved ? C.lemon : C.paper,
+        accent: puzzle.solved,
       },
     ]);
 
@@ -156,23 +156,24 @@ export class View {
     const n = puzzle.size;
     const pad = n >= 8 ? 6 : 8;
     const gap = n >= 8 ? 2 : 3;
-    chunky(ctx, bx, by, side, side - 4, { color: C.board, radius: 22 });
-    const g = grid(bx, by - 1, side, n, pad + 2, gap);
+    panel(ctx, bx, by, side, side, { color: C.board, radius: 12, border: null });
+    const g = grid(bx, by, side, n, pad, gap);
     const now = this.app.now;
     for (let i = 0; i < n * n; i++) {
       const p = g.pos(i);
       const hinted = puzzle.isHinted(i);
       const selectable = this.picking && !hinted;
-      const bg = hinted ? '#4A4268' : puzzle.solved ? '#3D3560' : C.boardCell;
-      fillRRect(ctx, p.x, p.y, g.cell, g.cell, Math.min(8, g.cell * 0.2), bg);
-      if (selectable) strokeRRect(ctx, p.x, p.y, g.cell, g.cell, Math.min(8, g.cell * 0.2), C.lemon, 1.5);
+      const bg = hinted ? C.boardEdge : puzzle.solved ? mix(C.boardCell, C.lemon, 0.12) : C.boardCell;
+      const r = Math.min(5, g.cell * 0.14);
+      fillRRect(ctx, p.x, p.y, g.cell, g.cell, r, bg);
+      if (selectable) strokeRRect(ctx, p.x, p.y, g.cell, g.cell, r, C.seal, 1.5);
       // 旋转动画
       const turns = puzzle.turnsAt(i);
       let shown = turns;
       const a = this.anim.get(i);
       if (a) {
         const t = progress(now, a.start, 160);
-        shown = a.from + (turns - a.from) * easeOutBack(t);
+        shown = a.from + (turns - a.from) * easeOutCubic(t);
         if (t >= 1) this.anim.delete(i);
       }
       ctx.save();
@@ -181,7 +182,7 @@ export class View {
       drawWire(ctx, g.cell, puzzle.baseMask(i), puzzle.isPowered(i), i === puzzle.source, puzzle.isEndpoint(i));
       ctx.restore();
       if (i === puzzle.source) icon(ctx, 'bolt', p.x + g.cell / 2, p.y + g.cell / 2, g.cell * 0.34, C.ink);
-      if (hinted) icon(ctx, 'lock', p.x + g.cell - 8, p.y + 8, 10, '#B9B0DA');
+      if (hinted) icon(ctx, 'lock', p.x + g.cell - 8, p.y + 8, 10, C.inkFaint);
       ui.region(`cell-${i}`, p.x - gap / 2, p.y - gap / 2, g.cell + gap, g.cell + gap, { onTap: () => this._onTap(i) });
     }
 
@@ -207,7 +208,7 @@ function drawWire(ctx, s, mask, powered, isSource, isEndpoint) {
   if (mask & Dir.left) ends.push([-half - 1, 0]);
   ctx.lineCap = 'butt';
   if (powered) {
-    ctx.strokeStyle = 'rgba(255,216,77,0.22)';
+    ctx.strokeStyle = GLOW;
     ctx.lineWidth = width * 2;
     ctx.lineCap = 'round';
     for (const [ex, ey] of ends) {
@@ -230,14 +231,14 @@ function drawWire(ctx, s, mask, powered, isSource, isEndpoint) {
   if (isSource) {
     circle(ctx, 0, 0, s * 0.3, POWER, C.ink, 2.5);
   } else if (isEndpoint) {
-    if (powered) circle(ctx, 0, 0, s * 0.22 * 1.5, 'rgba(255,216,77,0.25)');
+    if (powered) circle(ctx, 0, 0, s * 0.22 * 1.5, GLOW);
     circle(ctx, 0, 0, s * 0.22, powered ? POWER : C.boardCell, powered ? C.ink : IDLE, 2.5);
   }
 }
 
 /** 首页卡片插图。 */
 export function drawCover(ctx, x, y, s) {
-  fillRRect(ctx, x, y, s, s, 14, C.board);
+  fillRRect(ctx, x, y, s, s, 0, C.board);
   const tiles = [
     [Dir.right | Dir.down, true, false, false],
     [Dir.left | Dir.right, true, false, false],
