@@ -5,11 +5,10 @@
       "name": "web-preview",
       "runtimeExecutable": "python",
       "runtimeArgs": [
-        "tools/web-preview/serve.py",
-        "8600"
+        "tools/web-preview/serve.py"
       ],
-      "port": 8600,
-      "url": "http://127.0.0.1:8600"
+      "port": 8610,
+      "url": "http://127.0.0.1:8610"
     }
   ]
 }

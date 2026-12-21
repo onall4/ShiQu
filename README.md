@@ -1,6 +1,6 @@
-# 拾趣 · 微信小游戏
+# 拾趣谜盒 · 微信小游戏
 
-「拾趣」小游戏合集的微信小游戏版本，由 Flutter 版移植而来（原生 JS + Canvas 2D，无第三方依赖）。
+「拾趣谜盒」益智小游戏合集的微信小游戏版本，由 Flutter 版移植而来（原生 JS + Canvas 2D，无第三方依赖）。
 
 ## 目录
 
@@ -40,5 +40,5 @@ npm test   # 对照 tests/parity-fixture.json（由 tests/gen_parity_fixture.dar
 
 ```bash
 python tools/web-preview/serve.py   # 只监听 127.0.0.1，且禁止浏览器缓存，改完刷新即生效
-# 打开 http://127.0.0.1:8600/tools/web-preview/index.html
+# 打开 http://127.0.0.1:8610/tools/web-preview/index.html
 ```

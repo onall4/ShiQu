@@ -69,7 +69,7 @@ export class SettingsScene {
       iconName: 'trash',
     });
     y += BUTTON_H + 32;
-    text(ctx, `拾趣 · v${VERSION}`, W / 2, y, { ...T.caption, color: C.inkFaint, align: 'center' });
+    text(ctx, `拾趣谜盒 · v${VERSION}`, W / 2, y, { ...T.caption, color: C.inkFaint, align: 'center' });
     y += 24 + app.insets.bottom;
 
     ui.restore();

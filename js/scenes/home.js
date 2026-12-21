@@ -8,6 +8,7 @@ import { formatScore } from '../core/score.js';
 import { GameScene } from './game.js';
 import { SettingsScene } from './settings.js';
 
+const GAME_NAME = '拾趣谜盒';
 const PAD = 20;
 const ROW_H = 96;
 const COVER = 64;
@@ -66,9 +67,9 @@ export class HomeScene {
 
   _masthead(ctx, ui, W, y) {
     const { app } = this;
-    seal(ctx, PAD + 25, y + 27, 50, '拾趣', { rotate: -0.05 });
+    seal(ctx, PAD + 25, y + 27, 50, GAME_NAME, { rotate: -0.05 });
     const tx = PAD + 50 + 16;
-    text(ctx, '拾趣', tx, y + 18, { size: 28, weight: 700, serif: true });
+    text(ctx, GAME_NAME, tx, y + 18, { size: 28, weight: 700, serif: true });
     text(ctx, this._tally(), tx, y + 45, { ...T.caption, maxWidth: W - tx - PAD - 44 });
     iconButton(ctx, ui, 'home-settings', W - PAD - 40, y + 4, 'tune', () => {
       app.haptics.tap();
