@@ -130,7 +130,8 @@ export function tag(ctx, label, x, y, tone = 'ink', align = 'left') {
 }
 
 /**
- * 朱红印章：方形、留白字、内框线。chars 为一或两个字（两个字竖排）。
+ * 朱红印章：方形、留白字、内框线。chars 为一、两或四个字：两个字竖排；
+ * 四个字排成 2×2，按行从左到右读，与旁边横排的书名读法一致。
  * rotate 为弧度；alpha 用于盖章动画的淡入。
  */
 export function seal(ctx, cx, cy, size, chars, { rotate = 0, alpha = 1 } = {}) {
@@ -143,10 +144,18 @@ export function seal(ctx, cx, cy, size, chars, { rotate = 0, alpha = 1 } = {}) {
   const inset = size * 0.08;
   strokeRRect(ctx, -h + inset, -h + inset, size - inset * 2, size - inset * 2, size * 0.05, C.paper, Math.max(1, size * 0.035));
   const list = [...chars];
-  const fs = list.length > 1 ? size * 0.36 : size * 0.56;
+  const grid = list.length === 4;
+  const fs = grid ? size * 0.34 : list.length > 1 ? size * 0.36 : size * 0.56;
   list.forEach((ch, i) => {
-    const dy = list.length > 1 ? (i - (list.length - 1) / 2) * fs * 1.05 : 0;
-    text(ctx, ch, 0, dy + fs * 0.04, { size: fs, weight: 700, color: C.paper, align: 'center', serif: true });
+    let dx = 0;
+    let dy = 0;
+    if (grid) {
+      dx = ((i % 2) - 0.5) * fs * 1.05;
+      dy = (Math.floor(i / 2) - 0.5) * fs * 1.05;
+    } else if (list.length > 1) {
+      dy = (i - (list.length - 1) / 2) * fs * 1.05;
+    }
+    text(ctx, ch, dx, dy + fs * 0.04, { size: fs, weight: 700, color: C.paper, align: 'center', serif: true });
   });
   ctx.restore();
 }

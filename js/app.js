@@ -57,7 +57,7 @@ export class App {
       this.syncClocks();
       this.invalidate();
     });
-    setupShare(() => ({ title: '拾趣 · 一起来玩小游戏' }));
+    setupShare(() => ({ title: '拾趣谜盒 · 一起来玩小游戏' }));
   }
 
   start(scene) {

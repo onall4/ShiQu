@@ -1,4 +1,4 @@
-// 拾趣 · 微信小游戏入口。
+// 拾趣谜盒 · 微信小游戏入口。
 import { App } from './app.js';
 import { HomeScene } from './scenes/home.js';
 
