@@ -3,3 +3,6 @@ project.private.config.json
 
 node_modules/
 .claude/settings.local.json
+
+# 提审截图（体积大，不进仓库）
+tools/review-screenshots/
